@@ -36,9 +36,23 @@ type Level struct {
 	// TargetTime is the reference time, in seconds, for the time bonus.
 	TargetTime int
 	Board      *game.Board
+	// World and Number place the level in the game ("2-5" is world 2,
+	// level 5). They are set by LoadAll from the file's directory and order.
+	World, Number int
 }
 
-var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+// Name is the short display name, like "2-5".
+func (l *Level) Name() string {
+	if l.World == 0 {
+		return l.ID
+	}
+	return fmt.Sprintf("%d-%d", l.World, l.Number)
+}
+
+var (
+	idPattern    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+	worldPattern = regexp.MustCompile(`^w([0-9]+)$`)
+)
 
 // Parse reads one level file. name is used only in error messages.
 func Parse(name, src string) (*Level, error) {
@@ -152,8 +166,9 @@ func Parse(name, src string) (*Level, error) {
 	return lv, nil
 }
 
-// LoadAll parses every "*.txt" file under the world directories of fsys
+// LoadAll parses every "*.txt" file in the world directories of fsys
 // ("w01/", "w02/", ...) in path order, and checks that IDs are unique.
+// Worlds must be numbered 1, 2, 3... without gaps.
 func LoadAll(fsys fs.FS) ([]*Level, error) {
 	var paths []string
 	err := fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
@@ -172,7 +187,21 @@ func LoadAll(fsys fs.FS) ([]*Level, error) {
 
 	seen := map[string]string{}
 	levels := make([]*Level, 0, len(paths))
+	world, number := 0, 0
 	for _, p := range paths {
+		m := worldPattern.FindStringSubmatch(path.Dir(p))
+		if m == nil {
+			return nil, fmt.Errorf("%s: levels must be in a world directory like w01/", p)
+		}
+		w, _ := strconv.Atoi(m[1])
+		switch w {
+		case world:
+			number++
+		case world + 1:
+			world, number = w, 1
+		default:
+			return nil, fmt.Errorf("%s: world %d follows world %d", p, w, world)
+		}
 		src, err := fs.ReadFile(fsys, p)
 		if err != nil {
 			return nil, err
@@ -185,6 +214,7 @@ func LoadAll(fsys fs.FS) ([]*Level, error) {
 			return nil, fmt.Errorf("%s: id %q already used by %s", p, lv.ID, other)
 		}
 		seen[lv.ID] = p
+		lv.World, lv.Number = world, number
 		levels = append(levels, lv)
 	}
 	if len(levels) == 0 {

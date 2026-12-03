@@ -91,11 +91,24 @@ func TestLoadAllOrderAndDuplicates(t *testing.T) {
 	if got := strings.Join(ids, ","); got != "a1,a2,b" {
 		t.Errorf("order = %s", got)
 	}
+	var names []string
+	for _, l := range levels {
+		names = append(names, l.Name())
+	}
+	if got := strings.Join(names, ","); got != "1-1,1-2,2-1" {
+		t.Errorf("names = %s", got)
+	}
 
 	if _, err := LoadAll(fstest.MapFS{"w01/01.txt": lv("a"), "w01/02.txt": lv("a")}); err == nil {
 		t.Error("duplicate id accepted")
 	}
 	if _, err := LoadAll(fstest.MapFS{}); err == nil {
 		t.Error("empty level set accepted")
+	}
+	if _, err := LoadAll(fstest.MapFS{"w01/01.txt": lv("a"), "w03/01.txt": lv("b")}); err == nil {
+		t.Error("gap between worlds accepted")
+	}
+	if _, err := LoadAll(fstest.MapFS{"misc/01.txt": lv("a")}); err == nil {
+		t.Error("level outside a world directory accepted")
 	}
 }

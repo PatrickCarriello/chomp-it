@@ -20,8 +20,13 @@ but plan your path: each cell turns to stone as soon as you leave it.
 | Arrows / `W A S D` | Move |
 | `U` / `Backspace` | Undo the last move (once per attempt) |
 | `R` | Restart the level |
+| `Esc` | Pause (hides the board and stops the clock) |
 | `Enter` | Next level, after winning |
-| `Esc` / `Q` | Quit |
+| `Ctrl+C` | Quit at once |
+
+Progress and settings are saved in `~/.config/chomp-it/save.json` on Linux,
+`%AppData%\chomp-it\save.json` on Windows and
+`~/Library/Application Support/chomp-it/save.json` on macOS.
 
 ## Build and run
 

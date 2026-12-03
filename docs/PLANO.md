@@ -31,7 +31,12 @@ Puzzle por turnos jogado no terminal. O personagem anda por um tabuleiro de casa
 | **Tempo da primeira conclusão** | Soma o tempo de **todas** as tentativas, desde a primeira vez que a fase foi aberta até a primeira vitória | Nunca, fica gravado |
 | **Melhor tempo** | Tempo de uma **única** tentativa vitoriosa (reiniciar zera o relógio) | Sim, sempre que o jogador bater o recorde |
 
-- O relógio só corre com a tela de jogo ativa. Pausar (`Esc`) ou sair do terminal congela a contagem.
+- O relógio só corre enquanto a tentativa está valendo. Ele para na pausa (`Esc`), quando o jogador
+  fica preso e na tela de resultado.
+- **Na pausa, o tabuleiro fica escondido.** Com o relógio parado, a pausa não pode servir para
+  planejar o caminho de graça.
+- Sair no meio de uma tentativa (pelo menu de pausa ou fechando o jogo) soma o tempo dela ao tempo da
+  primeira conclusão, se a fase ainda não tiver sido concluída.
 - Os dois tempos aparecem no mapa de fases e na tela de vitória.
 
 ### Pontuação (proposta, a calibrar nos playtests)
@@ -148,7 +153,8 @@ Distribuição proposta para a v1.0, em 10 "mundos" de 10 fases:
 
 Inglês, chinês (simplificado), hindi, espanhol, francês, árabe*, bengali, português, russo e japonês.
 
-- Os textos ficam em `locales/<código>.json` embutidos no binário, com chaves como `menu.new_game`.
+- Os textos ficam em `internal/i18n/locales/<código>.json` embutidos no binário, com chaves como
+  `menu.new_game`. Um teste garante que todo idioma tem exatamente as mesmas chaves do inglês.
 - O idioma vem do `$LANG` (ou da configuração do Windows) e pode ser trocado em Opções.
 - Chinês e japonês têm largura dupla, tratada com `go-runewidth`.
 - \*Os terminais suportam mal o árabe (escrito da direita para a esquerda). Decidir entre manter com
@@ -173,10 +179,9 @@ internal/
   level/     parser + fases embutidas (go:embed levels/**/*.txt)
   score/     pontuação e tempos
   save/      progresso e configurações
-  i18n/      traduções
+  i18n/      traduções (locales/*.json)
   ui/        telas e renderização (tcell)
 levels/      arquivos de fase, um por fase, organizados por mundo
-locales/     traduções
 tools/
   solver/    valida que toda fase tem solução; conta soluções; sugere o tempo-alvo
   lint/      checa as fases (tamanho, IDs únicos, caracteres válidos)
@@ -216,7 +221,7 @@ Com mais de 100 fases e +50 por versão, as ferramentas viram prioridade:
 |---|---|
 | **0. Fundação** ✅ | Licença MIT, `go mod`, CI no GitHub Actions (testes, lint, build Linux/Windows/macOS), checar se o nome `chomp-it` está livre no Debian, Snap e winget |
 | **1. Núcleo** ✅ | `internal/game` com testes: movimento, casa vira pedra, vitória/derrota, desfazer 1×; renderização básica de 1 fase |
-| **2. Telas e progresso** | Menu, mapa por mundos, save, opções (tecla de ação, idioma), relógio duplo, pontuação, i18n com pt e en |
+| **2. Telas e progresso** ✅ | Menu, mapa por mundos, save, opções (tecla de ação, idioma), relógio duplo, pontuação, i18n com pt e en |
 | **3. Ferramentas** | Parser final, solver e lint de fases no CI, modo `--play` |
 | **4. Protótipo v0.x** | ~20 fases (mundo 1 + mundo 2 + começo do 3), playtests, calibrar a pontuação |
 | **5. Conteúdo v1.0** | Elementos 2 a 8 implementados, 100 fases, 10 idiomas, ajuda e legenda, man page |

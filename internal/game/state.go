@@ -1,0 +1,159 @@
+package game
+
+// Status is the outcome of the current attempt.
+type Status uint8
+
+const (
+	// Playing: there are cells left and at least one legal move.
+	Playing Status = iota
+	// Won: every floor cell has been crossed.
+	Won
+	// Stuck: cells are left but no move is possible. Lost, unless undone.
+	Stuck
+)
+
+// snapshot is the mutable part of a State, kept to support undo. Copying it
+// whole keeps undo correct as new tile kinds add more state.
+type snapshot struct {
+	player    Pos
+	visited   []bool
+	remaining int
+	moves     int
+	status    Status
+}
+
+func (s snapshot) clone() snapshot {
+	s.visited = append([]bool(nil), s.visited...)
+	return s
+}
+
+// State is one attempt at a level. Restarting a level means creating a new
+// State, which also gives the player a fresh undo.
+type State struct {
+	board    *Board
+	cur      snapshot
+	prev     *snapshot // state before the last move, if it can still be undone
+	undoUsed bool
+}
+
+// NewState starts an attempt on b, with the player on the start cell.
+func NewState(b *Board) *State {
+	s := &State{
+		board: b,
+		cur: snapshot{
+			player:    b.start,
+			visited:   make([]bool, b.w*b.h),
+			remaining: b.FloorCount(),
+		},
+	}
+	s.visit(b.start)
+	s.updateStatus()
+	return s
+}
+
+// Board returns the layout being played.
+func (s *State) Board() *Board { return s.board }
+
+// Player returns the player's cell.
+func (s *State) Player() Pos { return s.cur.player }
+
+// Visited reports whether the cell at p has been crossed. Every visited cell
+// except the player's is stone.
+func (s *State) Visited(p Pos) bool {
+	return s.board.In(p) && s.cur.visited[p.Y*s.board.w+p.X]
+}
+
+// Remaining returns how many floor cells are still to be crossed.
+func (s *State) Remaining() int { return s.cur.remaining }
+
+// Moves returns how many moves were made in this attempt (undone moves are
+// not counted).
+func (s *State) Moves() int { return s.cur.moves }
+
+// Status returns the outcome of the attempt so far.
+func (s *State) Status() Status { return s.cur.status }
+
+// UndoUsed reports whether the undo was spent in this attempt. It is part of
+// the attempt's result and lowers its score.
+func (s *State) UndoUsed() bool { return s.undoUsed }
+
+// CanMove reports whether moving in d is legal right now.
+func (s *State) CanMove(d Dir) bool {
+	if s.cur.status != Playing {
+		return false
+	}
+	return s.enterable(s.cur.player.Add(d))
+}
+
+// Move moves the player one cell in d. The cell left behind turns to stone.
+// It returns false, changing nothing, if the move is not legal.
+func (s *State) Move(d Dir) bool {
+	if !s.CanMove(d) {
+		return false
+	}
+	prev := s.cur.clone()
+	s.prev = &prev
+	s.cur.player = s.cur.player.Add(d)
+	s.visit(s.cur.player)
+	s.cur.moves++
+	s.updateStatus()
+	return true
+}
+
+// CanUndo reports whether the single undo is available: not yet used, there
+// is a move to take back and the level is not already won.
+func (s *State) CanUndo() bool {
+	return !s.undoUsed && s.prev != nil && s.cur.status != Won
+}
+
+// Undo takes back the last move. It works once per attempt, and also rescues
+// a Stuck attempt.
+func (s *State) Undo() bool {
+	if !s.CanUndo() {
+		return false
+	}
+	s.cur = *s.prev
+	s.prev = nil
+	s.undoUsed = true
+	return true
+}
+
+// Clone returns an independent copy of s, e.g. for a solver to explore.
+func (s *State) Clone() *State {
+	c := *s
+	c.cur = s.cur.clone()
+	if s.prev != nil {
+		p := s.prev.clone()
+		c.prev = &p
+	}
+	return &c
+}
+
+func (s *State) enterable(p Pos) bool {
+	return s.board.At(p) == Floor && !s.Visited(p)
+}
+
+func (s *State) visit(p Pos) {
+	s.cur.visited[p.Y*s.board.w+p.X] = true
+	s.cur.remaining--
+}
+
+func (s *State) updateStatus() {
+	switch {
+	case s.cur.remaining == 0:
+		s.cur.status = Won
+	case !s.hasMove():
+		s.cur.status = Stuck
+	default:
+		s.cur.status = Playing
+	}
+}
+
+func (s *State) hasMove() bool {
+	for _, d := range Dirs {
+		if s.enterable(s.cur.player.Add(d)) {
+			return true
+		}
+	}
+	return false
+}

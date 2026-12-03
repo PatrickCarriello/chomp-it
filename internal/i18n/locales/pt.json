@@ -61,5 +61,8 @@
   "key.space": "Espaço",
 
   "error.terminal_small": "Aumente o terminal para %dx%d (atual %dx%d)",
-  "error.save_failed": "Não foi possível salvar o progresso"
+  "error.save_failed": "Não foi possível salvar o progresso",
+
+  "hint.arrows": "Casas com seta só podem ser atravessadas no sentido da seta.",
+  "hint.double": "Casas de diamante precisam ser atravessadas duas vezes."
 }

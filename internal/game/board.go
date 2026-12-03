@@ -21,7 +21,41 @@ const (
 	Wall
 	// Floor is a cell that must be crossed exactly once.
 	Floor
+	// Double is a cell that must be crossed exactly twice.
+	Double
+	// ArrowUp, ArrowDown, ArrowLeft and ArrowRight are crossed once, and
+	// only in their direction: entering and leaving both follow the arrow.
+	ArrowUp
+	ArrowDown
+	ArrowLeft
+	ArrowRight
 )
+
+// Passes is how many times the tile must be crossed: 0 for Void and Wall.
+func (t Tile) Passes() int {
+	switch t {
+	case Void, Wall:
+		return 0
+	case Double:
+		return 2
+	}
+	return 1
+}
+
+// Arrow returns the direction of an arrow tile.
+func (t Tile) Arrow() (Dir, bool) {
+	switch t {
+	case ArrowUp:
+		return Up, true
+	case ArrowDown:
+		return Down, true
+	case ArrowLeft:
+		return Left, true
+	case ArrowRight:
+		return Right, true
+	}
+	return 0, false
+}
 
 // Pos is a cell coordinate; X grows to the right, Y grows downwards.
 type Pos struct{ X, Y int }
@@ -93,7 +127,7 @@ func NewBoard(rows [][]Tile, start Pos) (*Board, error) {
 		b.tiles = append(b.tiles, row...)
 	}
 	if b.At(start) != Floor {
-		return nil, fmt.Errorf("start %v is not a floor cell", start)
+		return nil, fmt.Errorf("start %v is not a plain floor cell", start)
 	}
 	return b, nil
 }
@@ -120,13 +154,23 @@ func (b *Board) At(p Pos) Tile {
 	return b.tiles[p.Y*b.w+p.X]
 }
 
-// FloorCount returns how many cells must be crossed to win.
-func (b *Board) FloorCount() int {
+// Cells returns how many cells must be crossed to win.
+func (b *Board) Cells() int {
 	n := 0
 	for _, t := range b.tiles {
-		if t == Floor {
+		if t.Passes() > 0 {
 			n++
 		}
+	}
+	return n
+}
+
+// Passes returns how many cell crossings a win takes, counting double cells
+// twice. Every winning path is exactly this long, start included.
+func (b *Board) Passes() int {
+	n := 0
+	for _, t := range b.tiles {
+		n += t.Passes()
 	}
 	return n
 }

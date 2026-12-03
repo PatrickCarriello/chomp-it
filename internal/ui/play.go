@@ -49,6 +49,8 @@ type playView struct {
 	points int
 	// closed is set once this attempt's time has been counted.
 	closed bool
+	// reloadErr is shown when re-reading a level file failed (--play).
+	reloadErr string
 }
 
 func newPlayView(a *App, index int) *playView {
@@ -60,11 +62,22 @@ func newPlayView(a *App, index int) *playView {
 		{label: t("pause.map"), run: func() { v.leave(); a.show(newLevelMap(a)) }},
 		{label: t("pause.main_menu"), run: func() { v.leave(); a.show(newMainMenu(a)) }},
 	}
+	if a.reload != nil { // testing one level: no map, no menu
+		v.pause.items = append(v.pause.items[:2], menuItem{label: t("menu.quit"), run: a.Quit})
+	}
 	v.load(index)
 	return v
 }
 
 func (v *playView) load(index int) {
+	v.reloadErr = ""
+	if v.app.reload != nil {
+		if lv, err := v.app.reload(); err != nil {
+			v.reloadErr = err.Error() // keep playing the last good version
+		} else {
+			v.app.levels[index] = lv
+		}
+	}
 	v.index = index
 	v.lv = v.app.levels[index]
 	v.state = game.NewState(v.lv.Board)
@@ -195,6 +208,9 @@ func (v *playView) draw(c *canvas) {
 	top := (c.h - (bh + playExtraRows)) / 2
 
 	c.center(top, v.header(), styleTitle)
+	if v.reloadErr != "" {
+		c.center(c.h-1, v.reloadErr, styleBad)
+	}
 	ox, oy := (c.w-bw)/2, top+2
 	if v.paused {
 		// The board is hidden while paused: the clock is stopped, so the
@@ -229,7 +245,7 @@ func (v *playView) draw(c *canvas) {
 
 func (v *playView) drawResult(c *canvas, y int) {
 	tr, res := v.app.tr, v.result
-	last := v.index+1 >= len(v.app.levels)
+	last := v.index+1 >= len(v.app.levels) && v.app.reload == nil
 	title := tr.T("result.title")
 	if last {
 		title = tr.T("result.all_done")
@@ -253,7 +269,10 @@ func (v *playView) drawResult(c *canvas, y int) {
 	c.center(y+2, strings.Join(times, "   "), styleBase)
 
 	hint := "result.hint"
-	if last {
+	switch {
+	case v.app.reload != nil:
+		hint = "result.hint_single"
+	case last:
 		hint = "result.hint_last"
 	}
 	c.center(y+3, tr.T(hint), styleHint)

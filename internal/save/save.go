@@ -210,6 +210,26 @@ func (e *CorruptError) Unwrap() error { return e.Err }
 // error. An unreadable one is moved aside and gives a fresh progress with a
 // *CorruptError, so the game can still start.
 func (s *Store) Load() (*Progress, error) {
+	p, err := s.Read()
+	var bad *badFileError
+	if !errors.As(err, &bad) {
+		return p, err
+	}
+	backup := s.path + ".corrupt"
+	if rerr := os.Rename(s.path, backup); rerr != nil {
+		return nil, fmt.Errorf("save file is unreadable (%v) and could not be moved aside: %w", bad.err, rerr)
+	}
+	return New(), &CorruptError{Backup: backup, Err: bad.err}
+}
+
+// badFileError is a save file that exists but cannot be used.
+type badFileError struct{ err error }
+
+func (e *badFileError) Error() string { return "unreadable save file: " + e.err.Error() }
+
+// Read reads the progress without changing anything on disk: a missing file
+// gives a fresh progress; an unreadable one gives an error.
+func (s *Store) Read() (*Progress, error) {
 	data, err := os.ReadFile(s.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return New(), nil
@@ -218,16 +238,11 @@ func (s *Store) Load() (*Progress, error) {
 		return nil, err
 	}
 	p := New()
-	err = json.Unmarshal(data, p)
-	if err == nil && p.Version > Version {
-		err = fmt.Errorf("format version %d is newer than this game (%d)", p.Version, Version)
+	if err := json.Unmarshal(data, p); err != nil {
+		return nil, &badFileError{err}
 	}
-	if err != nil {
-		backup := s.path + ".corrupt"
-		if rerr := os.Rename(s.path, backup); rerr != nil {
-			return nil, fmt.Errorf("save file is unreadable (%v) and could not be moved aside: %w", err, rerr)
-		}
-		return New(), &CorruptError{Backup: backup, Err: err}
+	if p.Version > Version {
+		return nil, &badFileError{fmt.Errorf("format version %d is newer than this game (%d)", p.Version, Version)}
 	}
 	if p.Levels == nil {
 		p.Levels = map[string]*LevelRecord{}

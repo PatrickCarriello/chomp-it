@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/PatrickCarriello/chomp-it/internal/level"
 	"github.com/PatrickCarriello/chomp-it/internal/save"
@@ -19,6 +20,8 @@ var version = "dev"
 
 func main() {
 	showVersion := flag.Bool("version", false, "print the version and exit")
+	playFile := flag.String("play", "", "play a single level `file` (for level designers): "+
+		"R re-reads it from disk, nothing is saved")
 	flag.Usage = func() {
 		fmt.Fprintf(flag.CommandLine.Output(),
 			"Usage: chomp-it [options]\n\n"+
@@ -32,13 +35,17 @@ func main() {
 		fmt.Println("chomp-it", version)
 		return
 	}
+	run := runGame
+	if *playFile != "" {
+		run = func() error { return playLevel(*playFile) }
+	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "chomp-it:", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
+func runGame() error {
 	all, err := level.LoadAll(levels.FS)
 	if err != nil {
 		return fmt.Errorf("loading levels: %w", err)
@@ -60,4 +67,27 @@ func run() error {
 		fmt.Fprintln(os.Stderr, "chomp-it: warning:", corrupt)
 	}
 	return nil
+}
+
+// playLevel runs --play: one level file, re-read on every restart. It uses
+// the player's settings (language) but never writes the save file.
+func playLevel(path string) error {
+	load := func() (*level.Level, error) {
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		return level.Parse(path, string(src))
+	}
+	settings := save.New().Settings
+	if store, err := save.DefaultStore(); err == nil {
+		if p, err := store.Read(); err == nil {
+			settings = p.Settings
+		}
+	}
+	app, err := ui.NewLevelTester(load, settings, time.Now)
+	if err != nil {
+		return err
+	}
+	return ui.RunApp(app)
 }

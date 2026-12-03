@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -294,5 +295,69 @@ func TestTerminalTooSmall(t *testing.T) {
 	f := newFixture(t, nil)
 	if text := f.screen(10, 5); !strings.Contains(text, "Enlarge") {
 		t.Errorf("small terminal not reported:\n%s", text)
+	}
+}
+
+func TestLevelTesterReloadsAndQuits(t *testing.T) {
+	grid := "S.."
+	var loadErr error
+	load := func() (*level.Level, error) {
+		if loadErr != nil {
+			return nil, loadErr
+		}
+		return level.Parse("my.txt", "id: my-level\ntarget_time: 9\n---\n"+grid)
+	}
+	f := &fixture{t: t, clock: time.Unix(0, 0)}
+	app, err := NewLevelTester(load, save.Settings{Language: "en"}, func() time.Time { return f.clock })
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.app = app
+	f.see("Level my-level", "Cells left: 2")
+
+	grid = "S...." // the designer edits the file
+	f.press(char('r'))
+	f.see("Cells left: 4")
+
+	loadErr = errors.New("my.txt:4: unknown cell 'x'")
+	f.press(char('r'))
+	f.see("Cells left: 4", "unknown cell 'x'") // keeps the last good version
+
+	f.press(right, right, right, right)
+	f.see("Level complete!", "Esc quit")
+	if f.app.progress.Record("my-level").Completed != true {
+		t.Error("win not recorded in memory")
+	}
+	f.press(esc)
+	if !f.app.quit {
+		t.Error("Esc on the result did not quit")
+	}
+}
+
+func TestLevelTesterPauseMenu(t *testing.T) {
+	load := func() (*level.Level, error) {
+		return level.Parse("my.txt", "id: x\ntarget_time: 9\n---\nS..")
+	}
+	f := &fixture{t: t, clock: time.Unix(0, 0)}
+	app, err := NewLevelTester(load, save.Settings{Language: "en"}, func() time.Time { return f.clock })
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.app = app
+	f.press(esc)
+	f.see("Continue", "Restart level", "Quit")
+	if strings.Contains(f.screen(100, 30), "Level map") {
+		t.Error("pause menu offers the level map in tester mode")
+	}
+	f.press(down, down, enter)
+	if !f.app.quit {
+		t.Error("Quit did not quit")
+	}
+}
+
+func TestLevelTesterBadFile(t *testing.T) {
+	load := func() (*level.Level, error) { return nil, errors.New("boom") }
+	if _, err := NewLevelTester(load, save.Settings{}, time.Now); err == nil {
+		t.Error("bad level file accepted")
 	}
 }

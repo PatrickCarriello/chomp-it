@@ -1,0 +1,47 @@
+package main
+
+import (
+	"math/rand/v2"
+	"strings"
+	"testing"
+
+	"github.com/PatrickCarriello/chomp-it/internal/level"
+	"github.com/PatrickCarriello/chomp-it/internal/solver"
+)
+
+func TestDraftsAreSolvable(t *testing.T) {
+	for _, c := range []config{
+		{w: 4, h: 4, fill: 0.7},
+		{w: 5, h: 4, fill: 0.7, arrows: 2},
+		{w: 5, h: 5, fill: 0.6, doubles: 1},
+	} {
+		drafts := generate(rand.New(rand.NewPCG(1, 0)), c, 200)
+		if len(drafts) == 0 {
+			t.Errorf("%+v: no drafts", c)
+			continue
+		}
+		for _, d := range drafts {
+			lv, err := level.Parse("draft", "id: d\ntarget_time: 1\n---\n"+d.grid)
+			if err != nil {
+				t.Fatalf("%+v: draft does not parse: %v\n%s", c, err, d.grid)
+			}
+			if solver.Solve(lv.Board) == nil {
+				t.Errorf("%+v: unsolvable draft:\n%s", c, d.grid)
+			}
+			if c.arrows > 0 && !strings.ContainsAny(d.grid, "<>^v") {
+				t.Errorf("%+v: draft without arrows:\n%s", c, d.grid)
+			}
+			if c.doubles > 0 && !strings.Contains(d.grid, "2") {
+				t.Errorf("%+v: draft without double cells:\n%s", c, d.grid)
+			}
+		}
+	}
+}
+
+func TestSuggestTime(t *testing.T) {
+	for cells, want := range map[int]int{1: 15, 9: 20, 16: 35, 40: 80} {
+		if got := suggestTime(cells); got != want {
+			t.Errorf("suggestTime(%d) = %d, want %d", cells, got, want)
+		}
+	}
+}

@@ -361,3 +361,20 @@ func TestLevelTesterBadFile(t *testing.T) {
 		t.Error("bad level file accepted")
 	}
 }
+
+func TestDrawElementsAndHint(t *testing.T) {
+	load := func() (*level.Level, error) {
+		return level.Parse("e.txt", "id: e\ntarget_time: 9\nhint: hint.double\n---\nS2>.\n.^#.")
+	}
+	f := &fixture{t: t, clock: time.Unix(0, 0)}
+	app, err := NewLevelTester(load, save.Settings{Language: "en"}, func() time.Time { return f.clock })
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.app = app
+	f.see("Diamond cells must be crossed twice.", "● ◇ → · ", "· ↑ ██· ")
+	f.press(right)
+	f.see("▓▓● → · ")
+	f.press(right) // into the arrow, leaving the double cracked
+	f.see("▓▓░░● · ")
+}

@@ -3,6 +3,7 @@ package levels_test
 import (
 	"testing"
 
+	"github.com/PatrickCarriello/chomp-it/internal/i18n"
 	"github.com/PatrickCarriello/chomp-it/internal/level"
 	"github.com/PatrickCarriello/chomp-it/internal/solver"
 	"github.com/PatrickCarriello/chomp-it/levels"
@@ -27,6 +28,19 @@ func TestShippedLevelsAreSolvable(t *testing.T) {
 			t.Errorf("%s (%s) is impossible: no path crosses every cell", lv.ID, lv.Name())
 		default:
 			t.Errorf("%s (%s): no solution found within %d states", lv.ID, lv.Name(), r.Nodes)
+		}
+	}
+}
+
+// A level's hint must name an existing translation.
+func TestShippedHintsAreTranslated(t *testing.T) {
+	all, err := level.LoadAll(levels.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lv := range all {
+		if lv.Hint != "" && !i18n.Has(lv.Hint) {
+			t.Errorf("%s: hint %q is not in internal/i18n/locales", lv.ID, lv.Hint)
 		}
 	}
 }

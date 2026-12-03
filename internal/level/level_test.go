@@ -11,6 +11,7 @@ import (
 const valid = `; first level
 id: w01-l01
 target_time: 30
+hint: hint.arrows
 ---
  ###
 #S.#
@@ -22,8 +23,8 @@ func TestParse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if lv.ID != "w01-l01" || lv.TargetTime != 30 {
-		t.Errorf("header = %q, %d", lv.ID, lv.TargetTime)
+	if lv.ID != "w01-l01" || lv.TargetTime != 30 || lv.Hint != "hint.arrows" {
+		t.Errorf("header = %q, %d, %q", lv.ID, lv.TargetTime, lv.Hint)
 	}
 	b := lv.Board
 	if b.Width() != 4 || b.Height() != 3 {
@@ -44,8 +45,21 @@ func TestParse(t *testing.T) {
 			t.Errorf("At(%v) = %v, want %v", p, got, want)
 		}
 	}
-	if b.FloorCount() != 3 {
-		t.Errorf("FloorCount = %d, want 3", b.FloorCount())
+	if b.Cells() != 3 {
+		t.Errorf("Cells = %d, want 3", b.Cells())
+	}
+}
+
+func TestParseElements(t *testing.T) {
+	lv, err := Parse("e", "id: e\ntarget_time: 1\n---\nS2><^v")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []game.Tile{game.Floor, game.Double, game.ArrowRight, game.ArrowLeft, game.ArrowUp, game.ArrowDown}
+	for x, w := range want {
+		if got := lv.Board.At(game.Pos{X: x}); got != w {
+			t.Errorf("cell %d = %v, want %v", x, got, w)
+		}
 	}
 }
 
@@ -63,6 +77,7 @@ func TestParseErrors(t *testing.T) {
 		"empty grid":       "id: a\ntarget_time: 1\n---\n\n",
 		"oversized":        "id: a\ntarget_time: 1\n---\nS" + strings.Repeat(".", game.MaxWidth),
 		"header not a key": "id: a\nhello\n---\nS.",
+		"bad hint":         "id: a\ntarget_time: 1\nhint: Watch out!\n---\nS.",
 	}
 	for name, src := range cases {
 		if _, err := Parse(name, src); err == nil {

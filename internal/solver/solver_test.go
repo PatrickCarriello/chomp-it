@@ -59,7 +59,9 @@ func TestCount(t *testing.T) {
 func TestCheckExplains(t *testing.T) {
 	cases := map[string]struct{ grid, want string }{
 		"cut off": {"S.#.", "cut off from the start: 4,1"},
-		"parity":  {"S..\n.#.\n...\n...", "parity"},
+		// The double counts twice: 3 crossings on S's colour, 2 on the other.
+		"parity with double": {"S.2", "parity"},
+		"parity":             {"S..\n.#.\n...\n...", "parity"},
 		// From the middle, both ends of the line are dead ends.
 		"dead ends": {"..S..", "more than one dead end (1,1 5,1)"},
 	}
@@ -69,8 +71,11 @@ func TestCheckExplains(t *testing.T) {
 			t.Errorf("%s: Check = %v, want %q", name, err, c.want)
 		}
 	}
-	if err := Check(board(t, "S..\n...\n...")); err != nil {
-		t.Errorf("solvable board rejected: %v", err)
+	for _, grid := range []string{"S..\n...\n...", "S2.\n ..", ".2S"} {
+		// ".2S": 1,1 hangs off a double, so it is not a dead end.
+		if err := Check(board(t, grid)); err != nil {
+			t.Errorf("%q: solvable board rejected: %v", grid, err)
+		}
 	}
 }
 
@@ -90,21 +95,18 @@ func bruteCount(s *game.State) int {
 	return n
 }
 
-// The pruning must never lose a solution: on many random small boards the
-// pruned search must count exactly what brute force counts.
+// The pruning must never lose a solution: on many random small boards, with
+// walls, double cells and arrows, the pruned search must count exactly what
+// brute force counts.
 func TestPruningKeepsEverySolution(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 2))
-	for i := range 400 {
-		w, h := 2+rng.IntN(3), 2+rng.IntN(3)
+	for i := range 3000 {
+		w, h := 2+rng.IntN(4), 2+rng.IntN(3)
 		rows := make([]string, h)
 		for y := range rows {
 			var sb strings.Builder
 			for range w {
-				if rng.IntN(5) == 0 {
-					sb.WriteByte('#')
-				} else {
-					sb.WriteByte('.')
-				}
+				sb.WriteByte(".......#2><^v"[rng.IntN(13)])
 			}
 			rows[y] = sb.String()
 		}

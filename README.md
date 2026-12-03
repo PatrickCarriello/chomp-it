@@ -53,7 +53,17 @@ target_time: 15
 #####
 ```
 
-`#` wall, `.` cell, `S` start, space: outside the board (max 32×20).
+| Char | Cell |
+|---|---|
+| `.` | cell: cross it once |
+| `S` | start (a plain cell) |
+| `2` | double cell: cross it twice |
+| `>` `<` `^` `v` | arrow: cross it once, only in its direction |
+| `#` | wall |
+| space | outside the board |
+
+Boards are at most 32×20. Optional `hint: hint.<name>` shows a translated tip
+above the board (texts in `internal/i18n/locales/`).
 The `id` must never change once released: saved progress refers to it.
 
 ### Designing levels
@@ -65,6 +75,11 @@ go run ./cmd/chomp-it --play levels/w01/03.txt
 # Prove levels solvable, count solutions, show one solution step by step.
 go run ./tools/levelcheck                    # all levels
 go run ./tools/levelcheck -show my-level.txt
+
+# Propose drafts (always solvable), hardest first, to pick from and polish.
+go run ./tools/levelgen -w 7 -h 6 -n 3
+go run ./tools/levelgen -w 6 -h 5 -arrows 2 -n 3
+go run ./tools/levelgen -w 5 -h 5 -doubles 1 -n 3
 ```
 
 `go test ./...` (and CI) fails if any shipped level is impossible.

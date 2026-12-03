@@ -11,9 +11,18 @@
 //	#...#
 //	#####
 //
-// Grid characters: '#' wall, '.' floor, 'S' start (a floor cell), ' ' void.
+// Grid characters:
+//
+//	' '  void (outside the board)   '#'  wall
+//	'.'  cell                       'S'  start (a plain cell)
+//	'2'  double cell (crossed twice)
+//	'>' '<' '^' 'v'  arrows (crossed once, only in their direction)
+//
 // Short rows are padded with void. Lines starting with ';' in the header are
 // comments.
+//
+// Header keys: id and target_time are required; hint is optional and names
+// a text in the translations (e.g. "hint.arrows"), shown while playing.
 package level
 
 import (
@@ -35,7 +44,9 @@ type Level struct {
 	ID string
 	// TargetTime is the reference time, in seconds, for the time bonus.
 	TargetTime int
-	Board      *game.Board
+	// Hint is a translation key for a tip shown while playing, or "".
+	Hint  string
+	Board *game.Board
 	// World and Number place the level in the game ("2-5" is world 2,
 	// level 5). They are set by LoadAll from the file's directory and order.
 	World, Number int
@@ -51,8 +62,21 @@ func (l *Level) Name() string {
 
 var (
 	idPattern    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+	hintPattern  = regexp.MustCompile(`^hint\.[a-z0-9_.]+$`)
 	worldPattern = regexp.MustCompile(`^w([0-9]+)$`)
 )
+
+var tiles = map[rune]game.Tile{
+	' ': game.Void,
+	'#': game.Wall,
+	'.': game.Floor,
+	'S': game.Floor,
+	'2': game.Double,
+	'^': game.ArrowUp,
+	'v': game.ArrowDown,
+	'<': game.ArrowLeft,
+	'>': game.ArrowRight,
+}
 
 // Parse reads one level file. name is used only in error messages.
 func Parse(name, src string) (*Level, error) {
@@ -99,6 +123,11 @@ func Parse(name, src string) (*Level, error) {
 				return nil, errf(line, "target_time must be a positive number of seconds, got %q", value)
 			}
 			lv.TargetTime = n
+		case "hint":
+			if !hintPattern.MatchString(value) {
+				return nil, errf(line, "hint must be a translation key like hint.arrows, got %q", value)
+			}
+			lv.Hint = value
 		default:
 			return nil, errf(line, "unknown key %q", key)
 		}
@@ -138,20 +167,15 @@ func Parse(name, src string) (*Level, error) {
 	for y, r := range grid {
 		row := make([]game.Tile, width)
 		for x, c := range []rune(r) {
-			switch c {
-			case ' ':
-				row[x] = game.Void
-			case '#':
-				row[x] = game.Wall
-			case '.':
-				row[x] = game.Floor
-			case 'S':
-				row[x] = game.Floor
+			if c == 'S' {
 				start = game.Pos{X: x, Y: y}
 				starts++
-			default:
+			}
+			t, ok := tiles[c]
+			if !ok {
 				return nil, errf(gridLine+y, "unknown cell %q at column %d", c, x+1)
 			}
+			row[x] = t
 		}
 		rows[y] = row
 	}

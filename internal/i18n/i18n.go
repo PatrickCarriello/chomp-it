@@ -83,6 +83,13 @@ func (c *Catalog) T(key string, args ...any) string {
 	return s
 }
 
+// Has reports whether key is defined (in English, which every language must
+// match).
+func Has(key string) bool {
+	_, ok := catalogs[Fallback][key]
+	return ok
+}
+
 // Detect returns the supported language named by the environment
 // (LC_ALL, LC_MESSAGES, LANG, as on Unix: "pt_BR.UTF-8" means "pt"), or
 // Fallback.

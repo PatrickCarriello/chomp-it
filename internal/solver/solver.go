@@ -1,9 +1,10 @@
 // Package solver searches a level for solutions. It is used to check that
 // every shipped level can be won and to measure how hard it is.
 //
-// The search is a depth-first walk with pruning. The pruning rules assume the
-// board has only plain floor cells: they must be revisited whenever a new
-// kind of cell (arrows, teleports, ice...) is added to the game.
+// The search is a depth-first walk with pruning. The pruning rules ignore the
+// direction of arrows, which only removes moves, so they stay necessary
+// conditions; double cells are taken into account. They must be revisited
+// whenever a new kind of cell (teleports, ice...) is added to the game.
 package solver
 
 import (
@@ -115,21 +116,45 @@ func (s *search) explore(st *game.State) (stop bool) {
 func viable(st *game.State) bool {
 	b := st.Board()
 	player := st.Player()
-	free := func(p game.Pos) bool { return b.At(p) == game.Floor && !st.Visited(p) }
-	freeOrPlayer := func(p game.Pos) bool { return p == player || free(p) }
+	free := func(p game.Pos) bool { return st.Left(p) > 0 }
+	link := func(p game.Pos) bool { return p == player || free(p) }
 
 	deadEnds := 0
 	for _, p := range cells(b, free) {
-		switch degree(p, freeOrPlayer) {
-		case 0:
+		n := neighbours(p, link)
+		if len(n) == 0 {
 			return false
-		case 1:
+		}
+		if st.Left(p) == 1 && len(n) == 1 && !canBounce(st, n[0]) {
 			if deadEnds++; deadEnds > 1 {
 				return false
 			}
 		}
 	}
-	return len(cells(b, region(b, player, free))) == st.Remaining()
+	// The player's own cell may still be free (a double); region leaves it out.
+	others := func(p game.Pos) bool { return p != player && free(p) }
+	return len(cells(b, region(b, player, free))) == len(cells(b, others))
+}
+
+// canBounce reports whether the path can step from q into a single-exit
+// cell and come back to q: q must still accept one more crossing after that
+// (two if the player is not on it yet).
+func canBounce(st *game.State, q game.Pos) bool {
+	if q == st.Player() {
+		return st.Left(q) >= 1
+	}
+	return st.Left(q) >= 2
+}
+
+// neighbours lists the neighbours of p for which ok holds.
+func neighbours(p game.Pos, ok func(game.Pos) bool) []game.Pos {
+	var out []game.Pos
+	for _, d := range game.Dirs {
+		if q := p.Add(d); ok(q) {
+			out = append(out, q)
+		}
+	}
+	return out
 }
 
 // cells lists the cells of b for which ok holds, row by row.
@@ -143,17 +168,6 @@ func cells(b *game.Board, ok func(game.Pos) bool) []game.Pos {
 		}
 	}
 	return out
-}
-
-// degree counts the neighbours of p for which ok holds.
-func degree(p game.Pos, ok func(game.Pos) bool) int {
-	n := 0
-	for _, d := range game.Dirs {
-		if ok(p.Add(d)) {
-			n++
-		}
-	}
-	return n
 }
 
 // region returns a test for the cells reachable from start by stepping only
@@ -179,28 +193,38 @@ func region(b *game.Board, start game.Pos, ok func(game.Pos) bool) func(game.Pos
 // them for level designers. A nil error does not mean b is solvable.
 func Check(b *game.Board) error {
 	start := b.Start()
-	floor := func(p game.Pos) bool { return b.At(p) == game.Floor }
+	cell := func(p game.Pos) bool { return b.At(p).Passes() > 0 }
 
-	reached := region(b, start, floor)
-	cutOff := cells(b, func(p game.Pos) bool { return floor(p) && p != start && !reached(p) })
+	reached := region(b, start, cell)
+	cutOff := cells(b, func(p game.Pos) bool { return cell(p) && p != start && !reached(p) })
 	if len(cutOff) > 0 {
 		return fmt.Errorf("cells cut off from the start: %s", names(cutOff))
 	}
 
 	// Colour the board like a chessboard: every move changes colour, so a
-	// path over all cells has as many cells of each colour as the other, or
-	// one more of the start's colour.
-	startColour := func(p game.Pos) bool { return floor(p) && (p.X+p.Y)%2 == (start.X+start.Y)%2 }
-	same := len(cells(b, startColour))
-	other := b.FloorCount() - same
+	// path makes as many crossings on each colour as on the other, or one
+	// more on the start's colour (a double cell counts twice).
+	same := 0
+	for _, p := range cells(b, func(p game.Pos) bool { return (p.X+p.Y)%2 == (start.X+start.Y)%2 }) {
+		same += b.At(p).Passes()
+	}
+	other := b.Passes() - same
 	if same != other && same != other+1 {
 		return fmt.Errorf("impossible by parity: colour the cells like a chessboard; "+
-			"%d cells share the start's colour and %d do not, but a path needs equal "+
-			"numbers or one more of the start's colour", same, other)
+			"the path must make %d crossings on the start's colour and %d on the other, "+
+			"but it needs equal numbers or one more on the start's colour", same, other)
 	}
 
-	deadEnds := cells(b, func(p game.Pos) bool { return floor(p) && p != start && degree(p, floor) == 1 })
-	if len(deadEnds) > 1 {
+	// A single cell whose only neighbour cannot be crossed twice must end
+	// the path, so there can be only one.
+	deadEnd := func(p game.Pos) bool {
+		if !cell(p) || p == start || b.At(p).Passes() != 1 {
+			return false
+		}
+		n := neighbours(p, cell)
+		return len(n) == 1 && b.At(n[0]).Passes() < 2
+	}
+	if deadEnds := cells(b, deadEnd); len(deadEnds) > 1 {
 		return fmt.Errorf("more than one dead end (%s): the path can only finish in one", names(deadEnds))
 	}
 	return nil

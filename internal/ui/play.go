@@ -20,6 +20,8 @@ var (
 	styleFloor  = styleBase.Foreground(tcell.ColorSilver)
 	styleStone  = styleBase.Foreground(tcell.ColorGray)
 	stylePlayer = styleBase.Foreground(tcell.ColorYellow).Bold(true)
+	styleArrow  = styleBase.Foreground(tcell.ColorTeal).Bold(true)
+	styleDouble = styleBase.Foreground(tcell.ColorFuchsia)
 )
 
 const (
@@ -27,10 +29,16 @@ const (
 	glyphFloor  = "· "
 	glyphStone  = "▓▓"
 	glyphPlayer = "● "
+	// A double cell is a diamond until first crossed, then cracked.
+	glyphDouble  = "◇ "
+	glyphCracked = "░░"
 )
 
-// Rows used around the board: header, blank, board, blank, 4 rows of footer.
-const playExtraRows = 7
+var glyphArrow = map[game.Dir]string{game.Up: "↑ ", game.Down: "↓ ", game.Left: "← ", game.Right: "→ "}
+
+// Rows used around the board: header, hint, blank, board, blank, 4 rows of
+// footer.
+const playExtraRows = 8
 
 // playView is one attempt at a level, with its clock, the pause menu and the
 // result panel once won.
@@ -127,7 +135,7 @@ func (v *playView) win() {
 	v.closed = true
 	v.clock.stop()
 	elapsed := v.clock.elapsed()
-	v.points = score.Compute(v.lv.Board.FloorCount(), v.state.UndoUsed(), elapsed,
+	v.points = score.Compute(v.lv.Board.Cells(), v.state.UndoUsed(), elapsed,
 		time.Duration(v.lv.TargetTime)*time.Second)
 	res := v.app.progress.RecordWin(v.lv.ID, elapsed, v.points, v.state.UndoUsed())
 	v.result = &res
@@ -185,6 +193,9 @@ func (v *playView) minSize() (int, int) {
 	tr := v.app.tr
 	w := max(v.lv.Board.Width()*cellWidth, width(v.header()), width(tr.T("play.hint")),
 		width(tr.T("result.hint")), v.pause.widest())
+	if v.lv.Hint != "" {
+		w = max(w, width(tr.T(v.lv.Hint)))
+	}
 	return w + 2, max(v.lv.Board.Height(), len(v.pause.items)+2) + playExtraRows
 }
 
@@ -211,7 +222,10 @@ func (v *playView) draw(c *canvas) {
 	if v.reloadErr != "" {
 		c.center(c.h-1, v.reloadErr, styleBad)
 	}
-	ox, oy := (c.w-bw)/2, top+2
+	if v.lv.Hint != "" {
+		c.center(top+1, v.app.tr.T(v.lv.Hint), styleAccent)
+	}
+	ox, oy := (c.w-bw)/2, top+3
 	if v.paused {
 		// The board is hidden while paused: the clock is stopped, so the
 		// pause must not be a free moment to plan.
@@ -282,16 +296,23 @@ func (v *playView) cell(pos game.Pos) (string, tcell.Style) {
 	if pos == v.state.Player() {
 		return glyphPlayer, stylePlayer
 	}
-	switch v.lv.Board.At(pos) {
-	case game.Wall:
+	tile := v.lv.Board.At(pos)
+	switch {
+	case tile == game.Wall:
 		return glyphWall, styleWall
-	case game.Floor:
-		if v.state.Visited(pos) {
-			return glyphStone, styleStone
-		}
-		return glyphFloor, styleFloor
+	case tile.Passes() == 0:
+		return strings.Repeat(" ", cellWidth), styleBase
+	case v.state.Left(pos) == 0:
+		return glyphStone, styleStone
+	case tile == game.Double && v.state.Visited(pos):
+		return glyphCracked, styleDouble
+	case tile == game.Double:
+		return glyphDouble, styleDouble
 	}
-	return strings.Repeat(" ", cellWidth), styleBase
+	if d, ok := tile.Arrow(); ok {
+		return glyphArrow[d], styleArrow
+	}
+	return glyphFloor, styleFloor
 }
 
 // stopwatch measures the time an attempt is actually played.

@@ -4,26 +4,27 @@ package game
 type Status uint8
 
 const (
-	// Playing: there are cells left and at least one legal move.
+	// Playing: there are passes left and at least one legal move.
 	Playing Status = iota
-	// Won: every floor cell has been crossed.
+	// Won: every cell has been crossed as many times as it requires.
 	Won
-	// Stuck: cells are left but no move is possible. Lost, unless undone.
+	// Stuck: passes are left but no move is possible. Lost, unless undone.
 	Stuck
 )
 
 // snapshot is the mutable part of a State, kept to support undo. Copying it
 // whole keeps undo correct as new tile kinds add more state.
 type snapshot struct {
-	player    Pos
-	visited   []bool
+	player Pos
+	// left is the number of crossings still owed by each cell.
+	left      []uint8
 	remaining int
 	moves     int
 	status    Status
 }
 
 func (s snapshot) clone() snapshot {
-	s.visited = append([]bool(nil), s.visited...)
+	s.left = append([]uint8(nil), s.left...)
 	return s
 }
 
@@ -42,11 +43,14 @@ func NewState(b *Board) *State {
 		board: b,
 		cur: snapshot{
 			player:    b.start,
-			visited:   make([]bool, b.w*b.h),
-			remaining: b.FloorCount(),
+			left:      make([]uint8, len(b.tiles)),
+			remaining: b.Passes(),
 		},
 	}
-	s.visit(b.start)
+	for i, t := range b.tiles {
+		s.cur.left[i] = uint8(t.Passes())
+	}
+	s.enter(b.start)
 	s.updateStatus()
 	return s
 }
@@ -57,13 +61,21 @@ func (s *State) Board() *Board { return s.board }
 // Player returns the player's cell.
 func (s *State) Player() Pos { return s.cur.player }
 
-// Visited reports whether the cell at p has been crossed. Every visited cell
-// except the player's is stone.
-func (s *State) Visited(p Pos) bool {
-	return s.board.In(p) && s.cur.visited[p.Y*s.board.w+p.X]
+// Left returns how many more times the cell at p must be crossed. A
+// crossable cell with nothing left is stone.
+func (s *State) Left(p Pos) int {
+	if !s.board.In(p) {
+		return 0
+	}
+	return int(s.cur.left[p.Y*s.board.w+p.X])
 }
 
-// Remaining returns how many floor cells are still to be crossed.
+// Visited reports whether the cell at p has been crossed at least once.
+func (s *State) Visited(p Pos) bool {
+	return s.Left(p) < s.board.At(p).Passes()
+}
+
+// Remaining returns how many crossings are still to be made.
 func (s *State) Remaining() int { return s.cur.remaining }
 
 // Moves returns how many moves were made in this attempt (undone moves are
@@ -79,14 +91,12 @@ func (s *State) UndoUsed() bool { return s.undoUsed }
 
 // CanMove reports whether moving in d is legal right now.
 func (s *State) CanMove(d Dir) bool {
-	if s.cur.status != Playing {
-		return false
-	}
-	return s.enterable(s.cur.player.Add(d))
+	return s.cur.status == Playing && s.legal(d)
 }
 
-// Move moves the player one cell in d. The cell left behind turns to stone.
-// It returns false, changing nothing, if the move is not legal.
+// Move moves the player one cell in d. A cell turns to stone once crossed as
+// many times as it requires. It returns false, changing nothing, if the move
+// is not legal.
 func (s *State) Move(d Dir) bool {
 	if !s.CanMove(d) {
 		return false
@@ -94,7 +104,7 @@ func (s *State) Move(d Dir) bool {
 	prev := s.cur.clone()
 	s.prev = &prev
 	s.cur.player = s.cur.player.Add(d)
-	s.visit(s.cur.player)
+	s.enter(s.cur.player)
 	s.cur.moves++
 	s.updateStatus()
 	return true
@@ -129,12 +139,21 @@ func (s *State) Clone() *State {
 	return &c
 }
 
-func (s *State) enterable(p Pos) bool {
-	return s.board.At(p) == Floor && !s.Visited(p)
+// legal applies the movement rules, whatever the status.
+func (s *State) legal(d Dir) bool {
+	from := s.cur.player
+	if a, ok := s.board.At(from).Arrow(); ok && a != d {
+		return false // an arrow is left only in its direction
+	}
+	to := from.Add(d)
+	if a, ok := s.board.At(to).Arrow(); ok && a != d {
+		return false // an arrow is entered only in its direction
+	}
+	return s.Left(to) > 0
 }
 
-func (s *State) visit(p Pos) {
-	s.cur.visited[p.Y*s.board.w+p.X] = true
+func (s *State) enter(p Pos) {
+	s.cur.left[p.Y*s.board.w+p.X]--
 	s.cur.remaining--
 }
 
@@ -151,7 +170,7 @@ func (s *State) updateStatus() {
 
 func (s *State) hasMove() bool {
 	for _, d := range Dirs {
-		if s.enterable(s.cur.player.Add(d)) {
+		if s.legal(d) {
 			return true
 		}
 	}

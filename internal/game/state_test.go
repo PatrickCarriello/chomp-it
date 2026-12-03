@@ -2,7 +2,8 @@ package game
 
 import "testing"
 
-// board builds a Board from rows: '#' wall, '.' floor, 'S' start, ' ' void.
+// board builds a Board from rows: '#' wall, '.' floor, 'S' start, ' ' void,
+// '2' double, '>' '<' '^' 'v' arrows.
 func board(t *testing.T, rows ...string) *Board {
 	t.Helper()
 	var tiles [][]Tile
@@ -18,6 +19,16 @@ func board(t *testing.T, rows ...string) *Board {
 			case 'S':
 				row = append(row, Floor)
 				start = Pos{x, y}
+			case '2':
+				row = append(row, Double)
+			case '>':
+				row = append(row, ArrowRight)
+			case '<':
+				row = append(row, ArrowLeft)
+			case '^':
+				row = append(row, ArrowUp)
+			case 'v':
+				row = append(row, ArrowDown)
 			default:
 				row = append(row, Void)
 			}
@@ -176,5 +187,98 @@ func TestCloneIsIndependent(t *testing.T) {
 	}
 	if !c.Undo() || s.UndoUsed() {
 		t.Error("undo on the clone leaked into the original")
+	}
+}
+
+func TestArrowEnteredAndLeftOnlyInItsDirection(t *testing.T) {
+	s := NewState(board(t,
+		"S>.",
+		"...",
+	))
+	if s.Move(Right); s.Player() != (Pos{1, 0}) {
+		t.Fatal("could not enter the arrow along it")
+	}
+	if s.CanMove(Down) {
+		t.Error("left an arrow against its direction")
+	}
+	move(t, s, Right)
+
+	s = NewState(board(t,
+		"S.",
+		"^.",
+	))
+	if s.Move(Down) {
+		t.Error("entered an up arrow moving down")
+	}
+	move(t, s, Right, Down)
+	if s.Move(Left) {
+		t.Error("entered an up arrow moving left")
+	}
+	if s.Status() != Stuck {
+		t.Errorf("Status = %v, want Stuck", s.Status())
+	}
+}
+
+func TestArrowCanStrandThePlayer(t *testing.T) {
+	// After the arrow, the wall blocks the only legal exit.
+	s := NewState(board(t, "S>#"))
+	move(t, s, Right)
+	if s.Status() != Won {
+		t.Fatalf("Status = %v, want Won (arrow was the last cell)", s.Status())
+	}
+	s = NewState(board(t,
+		"S>#",
+		"...",
+	))
+	move(t, s, Right)
+	if s.Status() != Stuck {
+		t.Fatalf("Status = %v, want Stuck", s.Status())
+	}
+}
+
+func TestDoubleCellNeedsTwoCrossings(t *testing.T) {
+	// A cross through the middle: the double is crossed going right, then
+	// going up.
+	s := NewState(board(t,
+		" . ",
+		"S2.",
+		" . ",
+	))
+	if got, want := s.Remaining(), 5; got != want {
+		t.Fatalf("Remaining = %d, want %d (double counts twice)", got, want)
+	}
+	mid := Pos{1, 1}
+	move(t, s, Right)
+	if s.Left(mid) != 1 || !s.Visited(mid) {
+		t.Errorf("after one crossing: Left=%d Visited=%v", s.Left(mid), s.Visited(mid))
+	}
+	move(t, s, Right) // leave it: still open for a second pass
+	if s.Left(mid) != 1 {
+		t.Errorf("leaving changed Left to %d", s.Left(mid))
+	}
+	if !s.Undo() || s.Player() != mid || s.Left(Pos{2, 1}) != 1 {
+		t.Fatal("undo did not restore the double cell")
+	}
+	move(t, s, Down, Up, Up) // bottom, back through the middle, top
+	if s.Left(mid) != 0 {
+		t.Errorf("after two crossings Left = %d", s.Left(mid))
+	}
+	if s.Status() != Stuck {
+		t.Fatalf("Status = %v, want Stuck (right cell left behind)", s.Status())
+	}
+	if s.Board().Cells() != 5 || s.Board().Passes() != 6 {
+		t.Errorf("Cells=%d Passes=%d, want 5 and 6", s.Board().Cells(), s.Board().Passes())
+	}
+}
+
+func TestDoubleCellWin(t *testing.T) {
+	// Out through the double, around the loop, and back into it.
+	s := NewState(board(t,
+		"S2.",
+		" ..",
+	))
+	move(t, s, Right, Right, Down, Left, Up)
+	if s.Status() != Won || s.Remaining() != 0 {
+		t.Fatalf("Status = %v Remaining = %d, want Won and 0", s.Status(), s.Remaining())
 	}
 }

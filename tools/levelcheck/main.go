@@ -79,7 +79,7 @@ func load(path string) ([]*level.Level, error) {
 func report(w io.Writer, lv *level.Level, opts solver.Options, show bool) bool {
 	b := lv.Board
 	fmt.Fprintf(w, "%-10s %-6s %2dx%-2d %4d cells  target %3ds  ",
-		lv.ID, lv.Name(), b.Width(), b.Height(), b.FloorCount(), lv.TargetTime)
+		lv.ID, lv.Name(), b.Width(), b.Height(), b.Cells(), lv.TargetTime)
 
 	if err := solver.Check(b); err != nil {
 		fmt.Fprintf(w, "IMPOSSIBLE: %v\n", err)
@@ -106,22 +106,27 @@ func report(w io.Writer, lv *level.Level, opts solver.Options, show bool) bool {
 	return true
 }
 
-// drawSolution prints the grid with the step at which each cell is crossed.
+// drawSolution prints the grid with the step at which each cell is first
+// crossed, then the steps of the second crossing of double cells.
 func drawSolution(b *game.Board, moves []game.Dir) string {
-	step := map[game.Pos]int{b.Start(): 1}
+	steps := map[game.Pos][]int{b.Start(): {1}}
 	p := b.Start()
 	for i, d := range moves {
 		p = p.Add(d)
-		step[p] = i + 2
+		steps[p] = append(steps[p], i+2)
 	}
 	var sb strings.Builder
+	var doubles []string
 	for y := range b.Height() {
 		sb.WriteString("    ")
 		for x := range b.Width() {
 			pos := game.Pos{X: x, Y: y}
-			switch {
-			case step[pos] > 0:
-				fmt.Fprintf(&sb, "%4d", step[pos])
+			switch s := steps[pos]; {
+			case len(s) > 0:
+				fmt.Fprintf(&sb, "%4d", s[0])
+				if len(s) > 1 {
+					doubles = append(doubles, fmt.Sprintf("%d,%d: steps %d and %d", x+1, y+1, s[0], s[1]))
+				}
 			case b.At(pos) == game.Wall:
 				sb.WriteString("   #")
 			default:
@@ -129,6 +134,9 @@ func drawSolution(b *game.Board, moves []game.Dir) string {
 			}
 		}
 		sb.WriteByte('\n')
+	}
+	for _, d := range doubles {
+		sb.WriteString("    double " + d + "\n")
 	}
 	return sb.String()
 }

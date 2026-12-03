@@ -40,6 +40,10 @@ type App struct {
 	view       view
 	quit       bool
 	saveFailed bool
+
+	// reload is set when testing a single level file (--play): the level is
+	// re-read from disk on every restart, and leaving the level quits.
+	reload func() (*level.Level, error)
 }
 
 // NewApp builds the UI on the main menu. now is the clock (time.Now outside
@@ -54,8 +58,32 @@ func NewApp(levels []*level.Level, progress *save.Progress, saver Saver, now fun
 	return a
 }
 
-// Run takes over the terminal until the player quits.
+// NewLevelTester builds the UI for --play: it plays the level read by load,
+// re-reading it on every restart, and saves nothing.
+func NewLevelTester(load func() (*level.Level, error), settings save.Settings, now func() time.Time) (*App, error) {
+	lv, err := load()
+	if err != nil {
+		return nil, err
+	}
+	progress := save.New()
+	progress.Settings = settings
+	a := NewApp([]*level.Level{lv}, progress, discard{}, now)
+	a.reload = load
+	a.play(0)
+	return a, nil
+}
+
+type discard struct{}
+
+func (discard) Save(*save.Progress) error { return nil }
+
+// Run plays the whole game until the player quits.
 func Run(levels []*level.Level, progress *save.Progress, saver Saver) error {
+	return RunApp(NewApp(levels, progress, saver, time.Now))
+}
+
+// RunApp takes over the terminal and runs a until the player quits.
+func RunApp(a *App) error {
 	screen, err := tcell.NewScreen()
 	if err != nil {
 		return err
@@ -81,7 +109,6 @@ func Run(levels []*level.Level, progress *save.Progress, saver Saver) error {
 		}
 	}()
 
-	a := NewApp(levels, progress, saver, time.Now)
 	for !a.quit {
 		a.Draw(screen)
 		screen.Show()
@@ -129,7 +156,14 @@ func (a *App) Quit() {
 	a.quit = true
 }
 
-func (a *App) show(v view) { a.view = v }
+// show switches to v. When testing a single level, leaving it quits.
+func (a *App) show(v view) {
+	if _, ok := v.(*playView); a.reload != nil && !ok {
+		a.quit = true
+		return
+	}
+	a.view = v
+}
 
 func (a *App) save() {
 	a.saveFailed = a.saver.Save(a.progress) != nil

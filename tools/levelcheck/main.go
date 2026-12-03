@@ -1,0 +1,134 @@
+// Command levelcheck checks level files for level designers: it parses them,
+// proves each one solvable (or explains why not), counts its solutions and
+// can print one solution on the grid.
+//
+//	go run ./tools/levelcheck                  # every level in levels/
+//	go run ./tools/levelcheck -show my.txt     # one file, with a solution
+//
+// It exits with status 1 if any level is invalid, impossible or could not
+// be proven solvable within the search budget.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+
+	"github.com/PatrickCarriello/chomp-it/internal/game"
+	"github.com/PatrickCarriello/chomp-it/internal/level"
+	"github.com/PatrickCarriello/chomp-it/internal/solver"
+)
+
+func main() {
+	limit := flag.Int("limit", 1000, "stop counting solutions at this many")
+	maxNodes := flag.Int("max-nodes", 5_000_000, "search budget per level, in states visited")
+	show := flag.Bool("show", false, "print one solution on the grid (step numbers)")
+	flag.Usage = func() {
+		fmt.Fprintf(flag.CommandLine.Output(),
+			"Usage: levelcheck [options] [level files or world directories...]\n\n"+
+				"Without arguments, checks every level in ./levels.\n\nOptions:\n")
+		flag.PrintDefaults()
+	}
+	flag.Parse()
+
+	paths := flag.Args()
+	if len(paths) == 0 {
+		paths = []string{"levels"}
+	}
+	opts := solver.Options{Limit: *limit, MaxNodes: *maxNodes}
+	ok := true
+	for _, p := range paths {
+		levels, err := load(p)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "ERROR", err)
+			ok = false
+			continue
+		}
+		for _, lv := range levels {
+			ok = report(os.Stdout, lv, opts, *show) && ok
+		}
+	}
+	if !ok {
+		os.Exit(1)
+	}
+}
+
+// load reads one level file, or every world of a levels directory.
+func load(path string) ([]*level.Level, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if info.IsDir() {
+		return level.LoadAll(os.DirFS(path))
+	}
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	lv, err := level.Parse(path, string(src))
+	if err != nil {
+		return nil, err
+	}
+	return []*level.Level{lv}, nil
+}
+
+// report prints the verdict on lv and returns whether it is fit to ship.
+func report(w io.Writer, lv *level.Level, opts solver.Options, show bool) bool {
+	b := lv.Board
+	fmt.Fprintf(w, "%-10s %-6s %2dx%-2d %4d cells  target %3ds  ",
+		lv.ID, lv.Name(), b.Width(), b.Height(), b.FloorCount(), lv.TargetTime)
+
+	if err := solver.Check(b); err != nil {
+		fmt.Fprintf(w, "IMPOSSIBLE: %v\n", err)
+		return false
+	}
+	r := solver.Search(b, opts)
+	switch {
+	case r.Solvable():
+		more := ""
+		if r.Solutions >= opts.Limit {
+			more = "+"
+		}
+		fmt.Fprintf(w, "ok  %d%s solutions  (%d states)\n", r.Solutions, more, r.Nodes)
+	case r.Complete:
+		fmt.Fprintf(w, "IMPOSSIBLE: no path crosses every cell (%d states searched)\n", r.Nodes)
+		return false
+	default:
+		fmt.Fprintf(w, "UNKNOWN: no solution within %d states; raise -max-nodes\n", opts.MaxNodes)
+		return false
+	}
+	if show {
+		fmt.Fprint(w, drawSolution(b, r.Solution))
+	}
+	return true
+}
+
+// drawSolution prints the grid with the step at which each cell is crossed.
+func drawSolution(b *game.Board, moves []game.Dir) string {
+	step := map[game.Pos]int{b.Start(): 1}
+	p := b.Start()
+	for i, d := range moves {
+		p = p.Add(d)
+		step[p] = i + 2
+	}
+	var sb strings.Builder
+	for y := range b.Height() {
+		sb.WriteString("    ")
+		for x := range b.Width() {
+			pos := game.Pos{X: x, Y: y}
+			switch {
+			case step[pos] > 0:
+				fmt.Fprintf(&sb, "%4d", step[pos])
+			case b.At(pos) == game.Wall:
+				sb.WriteString("   #")
+			default:
+				sb.WriteString("    ")
+			}
+		}
+		sb.WriteByte('\n')
+	}
+	return sb.String()
+}

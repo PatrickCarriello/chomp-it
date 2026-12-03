@@ -183,8 +183,8 @@ internal/
   ui/        telas e renderização (tcell)
 levels/      arquivos de fase, um por fase, organizados por mundo
 tools/
-  solver/    valida que toda fase tem solução; conta soluções; sugere o tempo-alvo
-  lint/      checa as fases (tamanho, IDs únicos, caracteres válidos)
+  levelcheck/ valida as fases, prova que têm solução (ou explica por que não), conta soluções
+              e mostra uma solução passo a passo (-show)
 docs/
   PLANO.md
   chomp-it.6 man page (exigida pelo Debian)
@@ -209,10 +209,19 @@ teleporte e `~` para o gelo.
 
 ### Ferramentas de produção de fases
 Com mais de 100 fases e +50 por versão, as ferramentas viram prioridade:
-- O **solver** roda no CI (já implementado em `internal/solver`, verificado por `levels/levels_test.go`).
-  Hoje é uma busca em profundidade simples. Para tabuleiros grandes, vai precisar de podas: checar
-  conectividade das casas restantes, becos sem saída e paridade. Uma fase sem solução, ou com solução trivial demais, quebra o build.
-- Um **modo de teste** no próprio jogo (`chomp-it --play levels/arquivo.txt`).
+- O **solver** (`internal/solver`) roda no CI por meio de `levels/levels_test.go`: uma fase sem
+  solução quebra o build.
+  - Antes de buscar, ele procura motivos óbvios de impossibilidade e os explica: casas isoladas,
+    paridade de tabuleiro de xadrez e mais de um beco sem saída.
+  - A busca poda estados sem saída (casas restantes desconectadas, mais de um beco). Um teste compara
+    com a busca sem podas em centenas de tabuleiros aleatórios. Um 32×20 aberto é resolvido em
+    milissegundos.
+  - **As podas assumem só casas comuns.** Cada elemento novo (setas, gelo, teleporte…) exige revisar
+    as podas no mesmo PR.
+- **`go run ./tools/levelcheck [-show] [arquivos ou pastas]`** dá o veredito de cada fase, o número de
+  soluções (um indicador de dificuldade) e, com `-show`, uma solução numerada no tabuleiro. Uma fase sem solução, ou com solução trivial demais, quebra o build.
+- Um **modo de teste** no próprio jogo: `chomp-it --play arquivo.txt`. O `R` relê o arquivo do disco,
+  então dá para editar e testar sem reabrir o jogo. Nada é salvo.
 - Um **editor de fases** no terminal, opcional, depois da v0.x.
 
 ## 10. Fases de execução
@@ -222,7 +231,7 @@ Com mais de 100 fases e +50 por versão, as ferramentas viram prioridade:
 | **0. Fundação** ✅ | Licença MIT, `go mod`, CI no GitHub Actions (testes, lint, build Linux/Windows/macOS), checar se o nome `chomp-it` está livre no Debian, Snap e winget |
 | **1. Núcleo** ✅ | `internal/game` com testes: movimento, casa vira pedra, vitória/derrota, desfazer 1×; renderização básica de 1 fase |
 | **2. Telas e progresso** ✅ | Menu, mapa por mundos, save, opções (tecla de ação, idioma), relógio duplo, pontuação, i18n com pt e en |
-| **3. Ferramentas** | Parser final, solver e lint de fases no CI, modo `--play` |
+| **3. Ferramentas** ✅ | Parser final, solver e lint de fases no CI, modo `--play` |
 | **4. Protótipo v0.x** | ~20 fases (mundo 1 + mundo 2 + começo do 3), playtests, calibrar a pontuação |
 | **5. Conteúdo v1.0** | Elementos 2 a 8 implementados, 100 fases, 10 idiomas, ajuda e legenda, man page |
 | **6. Polimento** | Fallback para 16 cores, respeito a `NO_COLOR`, `--version`, `--help`, `--reset-progress` |

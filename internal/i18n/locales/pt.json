@@ -51,6 +51,7 @@
   "result.first": "1ª vez: %s",
   "result.hint": "Enter próxima fase   R repetir   Esc mapa",
   "result.hint_last": "R repetir   Esc mapa",
+  "result.hint_single": "R repetir (relê o arquivo)   Esc sair",
 
   "options.title": "Opções",
   "options.language": "Idioma",

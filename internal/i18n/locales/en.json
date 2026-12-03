@@ -51,6 +51,7 @@
   "result.first": "1st clear: %s",
   "result.hint": "Enter next level   R repeat   Esc map",
   "result.hint_last": "R repeat   Esc map",
+  "result.hint_single": "R repeat (re-reads the file)   Esc quit",
 
   "options.title": "Options",
   "options.language": "Language",

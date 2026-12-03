@@ -40,8 +40,8 @@ Build for another OS with `GOOS=windows go build ./cmd/chomp-it` (or `darwin`, `
 
 ## Levels
 
-Levels are plain text files in [levels/](levels/), one directory per world.
-Every level is checked for a solution by `go test ./...`.
+Levels are plain text files in [levels/](levels/), one directory per world
+(`w01/`, `w02/`, ...), played in file order.
 
 ```
 id: w01-l01
@@ -53,7 +53,21 @@ target_time: 15
 #####
 ```
 
-`#` wall, `.` cell, `S` start, space: outside the board.
+`#` wall, `.` cell, `S` start, space: outside the board (max 32×20).
+The `id` must never change once released: saved progress refers to it.
+
+### Designing levels
+
+```sh
+# Play one file; R re-reads it from disk, so edit and retry. Nothing is saved.
+go run ./cmd/chomp-it --play levels/w01/03.txt
+
+# Prove levels solvable, count solutions, show one solution step by step.
+go run ./tools/levelcheck                    # all levels
+go run ./tools/levelcheck -show my-level.txt
+```
+
+`go test ./...` (and CI) fails if any shipped level is impossible.
 
 ## License
 

@@ -1,15 +1,17 @@
 package solver
 
 import (
+	"math/rand/v2"
+	"strings"
 	"testing"
 
 	"github.com/PatrickCarriello/chomp-it/internal/game"
 	"github.com/PatrickCarriello/chomp-it/internal/level"
 )
 
-func board(t *testing.T, grid string) *game.Board {
+func board(t testing.TB, grid string) *game.Board {
 	t.Helper()
-	lv, err := level.Parse(t.Name(), "id: t\ntarget_time: 1\n---\n"+grid)
+	lv, err := level.Parse("test", "id: t\ntarget_time: 1\n---\n"+grid)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,11 +37,9 @@ func TestSolveReplays(t *testing.T) {
 
 func TestUnsolvable(t *testing.T) {
 	// A 3-way junction from the middle can never be covered in one pass.
-	if sol := Solve(board(t, " . \n.S.")); sol != nil {
-		t.Errorf("found impossible solution %v", sol)
-	}
-	if n := Count(board(t, " . \n.S."), 10); n != 0 {
-		t.Errorf("Count = %d, want 0", n)
+	b := board(t, " . \n.S.")
+	if r := Search(b, Options{}); r.Solvable() || !r.Complete {
+		t.Errorf("Search = %+v, want complete and unsolvable", r)
 	}
 }
 
@@ -54,4 +54,90 @@ func TestCount(t *testing.T) {
 	if n := Count(board(t, "S..\n...\n..."), 1); n != 1 {
 		t.Errorf("Count with limit 1 = %d", n)
 	}
+}
+
+func TestCheckExplains(t *testing.T) {
+	cases := map[string]struct{ grid, want string }{
+		"cut off": {"S.#.", "cut off from the start: 4,1"},
+		"parity":  {"S..\n.#.\n...\n...", "parity"},
+		// From the middle, both ends of the line are dead ends.
+		"dead ends": {"..S..", "more than one dead end (1,1 5,1)"},
+	}
+	for name, c := range cases {
+		err := Check(board(t, c.grid))
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: Check = %v, want %q", name, err, c.want)
+		}
+	}
+	if err := Check(board(t, "S..\n...\n...")); err != nil {
+		t.Errorf("solvable board rejected: %v", err)
+	}
+}
+
+// bruteCount counts solutions with no pruning at all.
+func bruteCount(s *game.State) int {
+	if s.Status() == game.Won {
+		return 1
+	}
+	n := 0
+	for _, d := range game.Dirs {
+		if s.CanMove(d) {
+			next := s.Clone()
+			next.Move(d)
+			n += bruteCount(next)
+		}
+	}
+	return n
+}
+
+// The pruning must never lose a solution: on many random small boards the
+// pruned search must count exactly what brute force counts.
+func TestPruningKeepsEverySolution(t *testing.T) {
+	rng := rand.New(rand.NewPCG(1, 2))
+	for i := range 400 {
+		w, h := 2+rng.IntN(3), 2+rng.IntN(3)
+		rows := make([]string, h)
+		for y := range rows {
+			var sb strings.Builder
+			for range w {
+				if rng.IntN(5) == 0 {
+					sb.WriteByte('#')
+				} else {
+					sb.WriteByte('.')
+				}
+			}
+			rows[y] = sb.String()
+		}
+		sx, sy := rng.IntN(w), rng.IntN(h)
+		rows[sy] = rows[sy][:sx] + "S" + rows[sy][sx+1:]
+		grid := strings.Join(rows, "\n")
+		b := board(t, grid)
+
+		want := bruteCount(game.NewState(b))
+		if got := Count(b, 1<<30); got != want {
+			t.Fatalf("board %d:\n%s\npruned count %d, brute force %d", i, grid, got, want)
+		}
+		if err := Check(b); err != nil && want > 0 {
+			t.Fatalf("board %d:\n%s\nCheck rejected a solvable board: %v", i, grid, err)
+		}
+	}
+}
+
+func TestMaxNodes(t *testing.T) {
+	b := board(t, strings.Repeat(strings.Repeat(".", 8)+"\n", 7)+"S"+strings.Repeat(".", 7))
+	r := Search(b, Options{Limit: 1 << 30, MaxNodes: 1000})
+	if r.Complete || r.Nodes > 1001 {
+		t.Errorf("search not cut: %+v", r)
+	}
+}
+
+// A full-size open board must be solved quickly thanks to the pruning.
+func TestLargeBoard(t *testing.T) {
+	row := strings.Repeat(".", game.MaxWidth)
+	grid := "S" + row[1:] + strings.Repeat("\n"+row, game.MaxHeight-1)
+	r := Search(board(t, grid), Options{MaxNodes: 1_000_000})
+	if !r.Solvable() {
+		t.Fatalf("no solution within %d nodes", r.Nodes)
+	}
+	t.Logf("solved %dx%d in %d nodes", game.MaxWidth, game.MaxHeight, r.Nodes)
 }

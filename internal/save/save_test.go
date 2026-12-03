@@ -118,6 +118,12 @@ func TestStoreCorruptFile(t *testing.T) {
 		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := NewStore(path).Read(); err == nil {
+			t.Errorf("%s: Read accepted a bad file", name)
+		}
+		if _, err := os.Stat(path); err != nil {
+			t.Errorf("%s: Read changed the file: %v", name, err)
+		}
 		p, err := NewStore(path).Load()
 		var ce *CorruptError
 		if !errors.As(err, &ce) || p == nil || p.HasProgress() {

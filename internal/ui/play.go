@@ -1,34 +1,25 @@
-// Package ui draws the game in the terminal and turns key presses into game
-// actions.
-//
-// For now it has only the play screen; the menu, the level map and the
-// options come next. Texts are still hard-coded in Portuguese until the i18n
-// package exists.
 package ui
 
 import (
-	"fmt"
 	"strings"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
 
 	"github.com/PatrickCarriello/chomp-it/internal/game"
 	"github.com/PatrickCarriello/chomp-it/internal/level"
+	"github.com/PatrickCarriello/chomp-it/internal/save"
+	"github.com/PatrickCarriello/chomp-it/internal/score"
 )
 
 // Each board cell is drawn two columns wide so it looks roughly square.
 const cellWidth = 2
 
 var (
-	styleBase   = tcell.StyleDefault
 	styleWall   = styleBase.Foreground(tcell.ColorBlue)
 	styleFloor  = styleBase.Foreground(tcell.ColorSilver)
 	styleStone  = styleBase.Foreground(tcell.ColorGray)
 	stylePlayer = styleBase.Foreground(tcell.ColorYellow).Bold(true)
-	styleTitle  = styleBase.Bold(true)
-	styleHint   = styleBase.Foreground(tcell.ColorGray)
-	styleWin    = styleBase.Foreground(tcell.ColorGreen).Bold(true)
-	styleLose   = styleBase.Foreground(tcell.ColorRed).Bold(true)
 )
 
 const (
@@ -38,169 +29,245 @@ const (
 	glyphPlayer = "● "
 )
 
-// Play is the play screen: one level at a time, in order.
-type Play struct {
-	levels []*level.Level
-	index  int
-	state  *game.State
+// Rows used around the board: header, blank, board, blank, 4 rows of footer.
+const playExtraRows = 7
+
+// playView is one attempt at a level, with its clock, the pause menu and the
+// result panel once won.
+type playView struct {
+	app   *App
+	index int
+	lv    *level.Level
+	state *game.State
+	clock stopwatch
+
+	paused bool
+	pause  menu
+
+	// result is set once the attempt is won and recorded.
+	result *save.WinResult
+	points int
+	// closed is set once this attempt's time has been counted.
+	closed bool
 }
 
-// NewPlay starts on the first of levels.
-func NewPlay(levels []*level.Level) *Play {
-	p := &Play{levels: levels}
-	p.load(0)
-	return p
-}
-
-func (p *Play) load(i int) {
-	p.index = i
-	p.state = game.NewState(p.levels[i].Board)
-}
-
-// Run takes over the terminal until the player quits.
-func Run(levels []*level.Level) error {
-	screen, err := tcell.NewScreen()
-	if err != nil {
-		return err
+func newPlayView(a *App, index int) *playView {
+	v := &playView{app: a}
+	t := func(key string) func() string { return func() string { return a.tr.T(key) } }
+	v.pause.items = []menuItem{
+		{label: t("pause.continue"), run: func() { v.setPaused(false) }},
+		{label: t("pause.restart"), run: v.restart},
+		{label: t("pause.map"), run: func() { v.leave(); a.show(newLevelMap(a)) }},
+		{label: t("pause.main_menu"), run: func() { v.leave(); a.show(newMainMenu(a)) }},
 	}
-	if err := screen.Init(); err != nil {
-		return err
-	}
-	defer screen.Fini()
-	return NewPlay(levels).Loop(screen)
+	v.load(index)
+	return v
 }
 
-// Loop draws the screen and handles events until the player quits.
-func (p *Play) Loop(screen tcell.Screen) error {
-	for {
-		p.Draw(screen)
-		screen.Show()
-		switch ev := screen.PollEvent().(type) {
-		case *tcell.EventResize:
-			screen.Sync()
-		case *tcell.EventKey:
-			if p.HandleKey(ev) {
-				return nil
-			}
-		case nil:
-			return nil // screen finalized
-		}
+func (v *playView) load(index int) {
+	v.index = index
+	v.lv = v.app.levels[index]
+	v.state = game.NewState(v.lv.Board)
+	v.clock = stopwatch{now: v.app.now}
+	v.paused, v.result, v.points, v.closed = false, nil, 0, false
+	v.pause.cursor = 0
+	if v.state.Status() == game.Won { // a level with a single cell
+		v.win()
 	}
+	v.syncClock()
 }
 
-// HandleKey applies one key press. It returns true when the player quits.
-func (p *Play) HandleKey(ev *tcell.EventKey) (quit bool) {
-	switch ev.Key() {
-	case tcell.KeyEscape, tcell.KeyCtrlC:
-		return true
-	case tcell.KeyUp:
-		p.state.Move(game.Up)
-	case tcell.KeyDown:
-		p.state.Move(game.Down)
-	case tcell.KeyLeft:
-		p.state.Move(game.Left)
-	case tcell.KeyRight:
-		p.state.Move(game.Right)
-	case tcell.KeyBackspace:
-		p.state.Undo()
-	case tcell.KeyEnter:
-		p.next()
-	case tcell.KeyRune:
-		switch ev.Rune() {
-		case 'w', 'W':
-			p.state.Move(game.Up)
-		case 's', 'S':
-			p.state.Move(game.Down)
-		case 'a', 'A':
-			p.state.Move(game.Left)
-		case 'd', 'D':
-			p.state.Move(game.Right)
-		case 'u', 'U':
-			p.state.Undo()
-		case 'r', 'R':
-			p.load(p.index)
-		case 'q', 'Q':
-			return true
-		}
-	}
-	return false
-}
-
-// next goes to the following level once the current one is won.
-func (p *Play) next() {
-	if p.state.Status() == game.Won && p.index+1 < len(p.levels) {
-		p.load(p.index + 1)
+// syncClock runs the clock only while the attempt is live: not paused, not
+// stuck, not won.
+func (v *playView) syncClock() {
+	if !v.paused && v.state.Status() == game.Playing {
+		v.clock.start()
+	} else {
+		v.clock.stop()
 	}
 }
 
-// Draw renders the whole screen.
-func (p *Play) Draw(screen tcell.Screen) {
-	screen.Clear()
-	sw, sh := screen.Size()
-	b := p.state.Board()
-	bw, bh := b.Width()*cellWidth, b.Height()
+func (v *playView) setPaused(p bool) {
+	v.paused = p
+	v.pause.cursor = 0
+	v.syncClock()
+}
 
-	header := p.header()
-	footer, footerStyle := p.footer()
-	needW := max(bw, len([]rune(header)), len([]rune(footer)))
-	needH := bh + 4 // header, blank, board, blank, footer
-	if sw < needW || sh < needH {
-		msg := fmt.Sprintf("Aumente o terminal: %dx%d (atual %dx%d)", needW, needH, sw, sh)
-		put(screen, 0, 0, msg, styleLose)
+// leave closes the attempt without a win: its time counts towards the
+// level's first-clear time.
+func (v *playView) leave() {
+	if v.closed {
 		return
 	}
+	v.closed = true
+	v.clock.stop()
+	v.app.progress.AddPlayTime(v.lv.ID, v.clock.elapsed())
+	v.app.save()
+}
 
-	top := (sh - needH) / 2
-	centered := func(y int, s string, st tcell.Style) {
-		put(screen, (sw-len([]rune(s)))/2, y, s, st)
+func (v *playView) restart() {
+	v.leave()
+	v.load(v.index)
+}
+
+func (v *playView) win() {
+	v.closed = true
+	v.clock.stop()
+	elapsed := v.clock.elapsed()
+	v.points = score.Compute(v.lv.Board.FloorCount(), v.state.UndoUsed(), elapsed,
+		time.Duration(v.lv.TargetTime)*time.Second)
+	res := v.app.progress.RecordWin(v.lv.ID, elapsed, v.points, v.state.UndoUsed())
+	v.result = &res
+	v.app.save()
+}
+
+func (v *playView) key(ev *tcell.EventKey) {
+	switch {
+	case v.paused:
+		if isBack(ev) {
+			v.setPaused(false)
+		} else {
+			v.pause.key(ev)
+		}
+	case v.result != nil:
+		v.keyResult(ev)
+	default:
+		v.keyPlaying(ev)
 	}
-	centered(top, header, styleTitle)
+}
 
-	ox, oy := (sw-bw)/2, top+2
-	for y := range b.Height() {
+func (v *playView) keyPlaying(ev *tcell.EventKey) {
+	if d, ok := direction(ev); ok {
+		if v.state.Move(d) && v.state.Status() == game.Won {
+			v.win()
+			return
+		}
+		v.syncClock()
+		return
+	}
+	switch {
+	case isBack(ev):
+		v.setPaused(true)
+	case ev.Key() == tcell.KeyBackspace || runeIs(ev, 'u'):
+		v.state.Undo()
+		v.syncClock()
+	case runeIs(ev, 'r'):
+		v.restart()
+	}
+}
+
+func (v *playView) keyResult(ev *tcell.EventKey) {
+	a := v.app
+	switch {
+	case ev.Key() == tcell.KeyEnter && v.index+1 < len(a.levels):
+		a.play(v.index + 1)
+	case runeIs(ev, 'r'):
+		v.load(v.index)
+	case isBack(ev):
+		a.show(newLevelMap(a))
+	}
+}
+
+func (v *playView) minSize() (int, int) {
+	tr := v.app.tr
+	w := max(v.lv.Board.Width()*cellWidth, width(v.header()), width(tr.T("play.hint")),
+		width(tr.T("result.hint")), v.pause.widest())
+	return w + 2, max(v.lv.Board.Height(), len(v.pause.items)+2) + playExtraRows
+}
+
+func (v *playView) header() string {
+	tr := v.app.tr
+	undo := tr.T("play.undo.available")
+	if v.state.UndoUsed() {
+		undo = tr.T("play.undo.used")
+	}
+	return strings.Join([]string{
+		tr.T("play.level", v.lv.Name()),
+		tr.T("play.remaining", v.state.Remaining()),
+		tr.T("play.time", score.Format(v.clock.elapsed())),
+		undo,
+	}, "   ")
+}
+
+func (v *playView) draw(c *canvas) {
+	b := v.lv.Board
+	bw, bh := b.Width()*cellWidth, b.Height()
+	top := (c.h - (bh + playExtraRows)) / 2
+
+	c.center(top, v.header(), styleTitle)
+	ox, oy := (c.w-bw)/2, top+2
+	if v.paused {
+		// The board is hidden while paused: the clock is stopped, so the
+		// pause must not be a free moment to plan.
+		y := oy + max(0, (bh-len(v.pause.items)-2)/2)
+		c.center(y, v.app.tr.T("pause.title"), styleTitle)
+		v.pause.draw(c, y+2)
+		return
+	}
+	for y := range bh {
 		for x := range b.Width() {
-			glyph, st := p.cell(game.Pos{X: x, Y: y})
-			put(screen, ox+x*cellWidth, oy+y, glyph, st)
+			glyph, st := v.cell(game.Pos{X: x, Y: y})
+			c.text(ox+x*cellWidth, oy+y, glyph, st)
 		}
 	}
 
-	centered(oy+bh+1, footer, footerStyle)
-}
-
-func (p *Play) header() string {
-	undo := "disponível"
-	if p.state.UndoUsed() {
-		undo = "usado"
-	}
-	return fmt.Sprintf("Fase %s   Casas restantes: %d   Desfazer: %s",
-		displayName(p.levels[p.index].ID), p.state.Remaining(), undo)
-}
-
-func (p *Play) footer() (string, tcell.Style) {
-	switch p.state.Status() {
-	case game.Won:
-		if p.index+1 < len(p.levels) {
-			return "Fase concluída!  Enter: próxima   R: repetir   Esc: sair", styleWin
+	y := oy + bh + 1
+	switch {
+	case v.result != nil:
+		v.drawResult(c, y)
+	case v.state.Status() == game.Stuck:
+		c.center(y, v.app.tr.T("play.stuck"), styleBad)
+		hint := "play.stuck.hint"
+		if v.state.CanUndo() {
+			hint = "play.stuck.hint_undo"
 		}
-		return "Você concluiu todas as fases!  R: repetir   Esc: sair", styleWin
-	case game.Stuck:
-		if p.state.CanUndo() {
-			return "Sem saída!  U: desfazer   R: reiniciar   Esc: sair", styleLose
-		}
-		return "Sem saída!  R: reiniciar   Esc: sair", styleLose
+		c.center(y+1, v.app.tr.T(hint), styleHint)
+	default:
+		c.center(y, v.app.tr.T("play.hint"), styleHint)
 	}
-	return "Setas/WASD: mover   U: desfazer   R: reiniciar   Esc: sair", styleHint
 }
 
-func (p *Play) cell(pos game.Pos) (string, tcell.Style) {
-	if pos == p.state.Player() {
+func (v *playView) drawResult(c *canvas, y int) {
+	tr, res := v.app.tr, v.result
+	last := v.index+1 >= len(v.app.levels)
+	title := tr.T("result.title")
+	if last {
+		title = tr.T("result.all_done")
+	}
+	c.center(y, title, styleGood)
+
+	pts := tr.T("result.score", v.points)
+	if !v.state.UndoUsed() {
+		pts += " (" + tr.T("result.no_undo") + ")"
+	}
+	if res.NewBestScore {
+		pts += " — " + tr.T("result.record")
+	}
+	c.center(y+1, pts, styleAccent)
+
+	times := []string{tr.T("result.time", score.Format(v.clock.elapsed()))}
+	if !res.FirstClear {
+		times = append(times, tr.T("result.best", score.Format(res.Record.Best())))
+	}
+	times = append(times, tr.T("result.first", score.Format(res.Record.FirstClear())))
+	c.center(y+2, strings.Join(times, "   "), styleBase)
+
+	hint := "result.hint"
+	if last {
+		hint = "result.hint_last"
+	}
+	c.center(y+3, tr.T(hint), styleHint)
+}
+
+func (v *playView) cell(pos game.Pos) (string, tcell.Style) {
+	if pos == v.state.Player() {
 		return glyphPlayer, stylePlayer
 	}
-	switch p.state.Board().At(pos) {
+	switch v.lv.Board.At(pos) {
 	case game.Wall:
 		return glyphWall, styleWall
 	case game.Floor:
-		if p.state.Visited(pos) {
+		if v.state.Visited(pos) {
 			return glyphStone, styleStone
 		}
 		return glyphFloor, styleFloor
@@ -208,15 +275,30 @@ func (p *Play) cell(pos game.Pos) (string, tcell.Style) {
 	return strings.Repeat(" ", cellWidth), styleBase
 }
 
-// displayName turns an id like "w01-l03" into "1-3"; other ids are shown as is.
-func displayName(id string) string {
-	var w, l int
-	if n, err := fmt.Sscanf(id, "w%d-l%d", &w, &l); err == nil && n == 2 {
-		return fmt.Sprintf("%d-%d", w, l)
-	}
-	return id
+// stopwatch measures the time an attempt is actually played.
+type stopwatch struct {
+	now     func() time.Time
+	acc     time.Duration
+	since   time.Time
+	running bool
 }
 
-func put(screen tcell.Screen, x, y int, s string, st tcell.Style) {
-	screen.PutStrStyled(x, y, s, st)
+func (s *stopwatch) start() {
+	if !s.running {
+		s.since, s.running = s.now(), true
+	}
+}
+
+func (s *stopwatch) stop() {
+	if s.running {
+		s.acc += s.now().Sub(s.since)
+		s.running = false
+	}
+}
+
+func (s *stopwatch) elapsed() time.Duration {
+	if s.running {
+		return s.acc + s.now().Sub(s.since)
+	}
+	return s.acc
 }

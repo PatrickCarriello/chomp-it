@@ -3,11 +3,13 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
 
 	"github.com/PatrickCarriello/chomp-it/internal/level"
+	"github.com/PatrickCarriello/chomp-it/internal/save"
 	"github.com/PatrickCarriello/chomp-it/internal/ui"
 	"github.com/PatrickCarriello/chomp-it/levels"
 )
@@ -30,14 +32,32 @@ func main() {
 		fmt.Println("chomp-it", version)
 		return
 	}
-
-	all, err := level.LoadAll(levels.FS)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "chomp-it: loading levels:", err)
-		os.Exit(1)
-	}
-	if err := ui.Run(all); err != nil {
+	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "chomp-it:", err)
 		os.Exit(1)
 	}
+}
+
+func run() error {
+	all, err := level.LoadAll(levels.FS)
+	if err != nil {
+		return fmt.Errorf("loading levels: %w", err)
+	}
+	store, err := save.DefaultStore()
+	if err != nil {
+		return fmt.Errorf("finding the save directory: %w", err)
+	}
+	progress, err := store.Load()
+	var corrupt *save.CorruptError
+	if err != nil && !errors.As(err, &corrupt) {
+		return fmt.Errorf("loading progress from %s: %w", store.Path(), err)
+	}
+	if err := ui.Run(all, progress, store); err != nil {
+		return err
+	}
+	// Shown after the game, as the full-screen UI would hide it before.
+	if corrupt != nil {
+		fmt.Fprintln(os.Stderr, "chomp-it: warning:", corrupt)
+	}
+	return nil
 }

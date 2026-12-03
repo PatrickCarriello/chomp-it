@@ -3,7 +3,7 @@ package game
 import "testing"
 
 // board builds a Board from rows: '#' wall, '.' floor, 'S' start, ' ' void,
-// '2' double, '>' '<' '^' 'v' arrows.
+// '2' double, '>' '<' '^' 'v' arrows, 'a' to 'd' teleports.
 func board(t *testing.T, rows ...string) *Board {
 	t.Helper()
 	var tiles [][]Tile
@@ -29,6 +29,8 @@ func board(t *testing.T, rows ...string) *Board {
 				row = append(row, ArrowUp)
 			case 'v':
 				row = append(row, ArrowDown)
+			case 'a', 'b', 'c', 'd':
+				row = append(row, TeleportA+Tile(c-'a'))
 			default:
 				row = append(row, Void)
 			}
@@ -68,6 +70,12 @@ func TestNewBoardErrors(t *testing.T) {
 	}
 	if _, err := NewBoard(big, Pos{}); err == nil {
 		t.Error("oversized board accepted")
+	}
+	if _, err := NewBoard([][]Tile{{Floor, TeleportA, TeleportB, TeleportA}}, Pos{}); err == nil {
+		t.Error("teleport without a partner accepted")
+	}
+	if _, err := NewBoard([][]Tile{{Floor, TeleportA, TeleportA, TeleportA}}, Pos{}); err == nil {
+		t.Error("teleport on three cells accepted")
 	}
 }
 
@@ -280,5 +288,51 @@ func TestDoubleCellWin(t *testing.T) {
 	move(t, s, Right, Right, Down, Left, Up)
 	if s.Status() != Won || s.Remaining() != 0 {
 		t.Fatalf("Status = %v Remaining = %d, want Won and 0", s.Status(), s.Remaining())
+	}
+}
+
+func TestTeleportMovesToItsPartner(t *testing.T) {
+	b := board(t,
+		"Sa#a.",
+		"## ##",
+	)
+	s := NewState(b)
+	if s.Remaining() != 3 {
+		t.Fatalf("Remaining = %d, want 3", s.Remaining())
+	}
+	move(t, s, Right)
+	if s.Player() != (Pos{3, 0}) || s.Moves() != 1 {
+		t.Fatalf("after entering the teleport: at %v after %d moves, want 3,0 after 1", s.Player(), s.Moves())
+	}
+	if s.Left(Pos{1, 0}) != 0 || s.Left(Pos{3, 0}) != 0 || s.Remaining() != 1 {
+		t.Errorf("both ends must be crossed: left %d %d, remaining %d",
+			s.Left(Pos{1, 0}), s.Left(Pos{3, 0}), s.Remaining())
+	}
+	if s.CanMove(Left) {
+		t.Error("a used teleport must be stone")
+	}
+	move(t, s, Right)
+	if s.Status() != Won {
+		t.Errorf("Status = %v, want Won", s.Status())
+	}
+}
+
+func TestTeleportWorksBothWaysAndUndoes(t *testing.T) {
+	// Entering the right end brings the player to the left one.
+	s := NewState(board(t, ".a#aS"))
+	move(t, s, Left)
+	if s.Player() != (Pos{1, 0}) {
+		t.Fatalf("at %v, want 1,0", s.Player())
+	}
+	if !s.Undo() || s.Player() != (Pos{4, 0}) || s.Left(Pos{1, 0}) != 1 || s.Left(Pos{3, 0}) != 1 {
+		t.Errorf("undo must restore both ends: at %v", s.Player())
+	}
+}
+
+func TestTeleportCanEndTheLevel(t *testing.T) {
+	s := NewState(board(t, "Sa#a"))
+	move(t, s, Right)
+	if s.Status() != Won {
+		t.Errorf("Status = %v, want Won", s.Status())
 	}
 }

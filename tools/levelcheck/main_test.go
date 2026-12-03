@@ -39,6 +39,15 @@ func TestDrawSolution(t *testing.T) {
 	}
 }
 
+func TestDrawSolutionThroughTeleport(t *testing.T) {
+	lv, _ := level.Parse("t", "id: t\ntarget_time: 9\n---\nSa#a.")
+	got := drawSolution(lv.Board, solver.Solve(lv.Board))
+	want := "       1   2   #   2   3\n"
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 func TestLoadShippedLevels(t *testing.T) {
 	levels, err := load("../../levels")
 	if err != nil || len(levels) == 0 {

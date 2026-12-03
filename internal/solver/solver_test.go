@@ -64,6 +64,9 @@ func TestCheckExplains(t *testing.T) {
 		"parity":             {"S..\n.#.\n...\n...", "parity"},
 		// From the middle, both ends of the line are dead ends.
 		"dead ends": {"..S..", "more than one dead end (1,1 5,1)"},
+		// The pair a has one neighbour in all, so does 1,1: two dead ends.
+		"teleport dead end": {".S.a\n####\n#a##", "more than one dead end (1,1 4,1)"},
+		"teleport cut off":  {"Sa#.\n####\n.a#.", "cut off from the start: 4,1 4,3"},
 	}
 	for name, c := range cases {
 		err := Check(board(t, c.grid))
@@ -71,7 +74,8 @@ func TestCheckExplains(t *testing.T) {
 			t.Errorf("%s: Check = %v, want %q", name, err, c.want)
 		}
 	}
-	for _, grid := range []string{"S..\n...\n...", "S2.\n ..", ".2S"} {
+	// "S.a#a": parity alone would reject it, but the jump keeps the colour.
+	for _, grid := range []string{"S..\n...\n...", "S2.\n ..", ".2S", "S.a#a.", "Sa#.a"} {
 		// ".2S": 1,1 hangs off a double, so it is not a dead end.
 		if err := Check(board(t, grid)); err != nil {
 			t.Errorf("%q: solvable board rejected: %v", grid, err)
@@ -96,10 +100,11 @@ func bruteCount(s *game.State) int {
 }
 
 // The pruning must never lose a solution: on many random small boards, with
-// walls, double cells and arrows, the pruned search must count exactly what
+// walls, double cells, arrows and teleports, the pruned search must count exactly what
 // brute force counts.
 func TestPruningKeepsEverySolution(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 2))
+	solvedWithTeleports := 0
 	for i := range 3000 {
 		w, h := 2+rng.IntN(4), 2+rng.IntN(3)
 		rows := make([]string, h)
@@ -110,8 +115,20 @@ func TestPruningKeepsEverySolution(t *testing.T) {
 			}
 			rows[y] = sb.String()
 		}
+		set := func(x, y int, c string) { rows[y] = rows[y][:x] + c + rows[y][x+1:] }
 		sx, sy := rng.IntN(w), rng.IntN(h)
-		rows[sy] = rows[sy][:sx] + "S" + rows[sy][sx+1:]
+		// Up to two teleport pairs, away from the start.
+		var spots []int
+		for _, i := range rng.Perm(w * h) {
+			if i != sy*w+sx {
+				spots = append(spots, i)
+			}
+		}
+		pairs := min(rng.IntN(3), len(spots)/2)
+		for i, pair := range []string{"a", "a", "b", "b"}[:2*pairs] {
+			set(spots[i]%w, spots[i]/w, pair)
+		}
+		set(sx, sy, "S")
 		grid := strings.Join(rows, "\n")
 		b := board(t, grid)
 
@@ -122,7 +139,14 @@ func TestPruningKeepsEverySolution(t *testing.T) {
 		if err := Check(b); err != nil && want > 0 {
 			t.Fatalf("board %d:\n%s\nCheck rejected a solvable board: %v", i, grid, err)
 		}
+		if want > 0 && strings.Contains(grid, "a") {
+			solvedWithTeleports++
+		}
 	}
+	if solvedWithTeleports < 100 {
+		t.Errorf("only %d solvable boards with teleports: the test is too weak", solvedWithTeleports)
+	}
+	t.Logf("%d solvable boards with teleports", solvedWithTeleports)
 }
 
 func TestMaxNodes(t *testing.T) {

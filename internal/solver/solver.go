@@ -3,7 +3,7 @@
 //
 // The search is a depth-first walk with pruning. The pruning rules ignore the
 // direction of arrows, which only removes moves, so they stay necessary
-// conditions; double cells are taken into account. They must be revisited
+// conditions; double cells and teleports are taken into account. They must be revisited
 // whenever a new kind of cell (teleports, ice...) is added to the game.
 package solver
 
@@ -113,6 +113,9 @@ func (s *search) explore(st *game.State) (stop bool) {
 // viable is a quick necessary condition for st to still be winnable: the
 // cells left are all reachable from the player, and at most one of them is a
 // dead end (a dead end can only be the last cell of the path).
+//
+// A teleport pair is crossed by a single move, so it counts as one cell
+// whose neighbours are those of both ends.
 func viable(st *game.State) bool {
 	b := st.Board()
 	player := st.Player()
@@ -121,11 +124,16 @@ func viable(st *game.State) bool {
 
 	deadEnds := 0
 	for _, p := range cells(b, free) {
-		n := neighbours(p, link)
+		q, teleport := b.Partner(p)
+		if teleport && !before(p, q) {
+			continue // the pair was handled at its first end
+		}
+		n := links(b, p, link)
 		if len(n) == 0 {
 			return false
 		}
-		if st.Left(p) == 1 && len(n) == 1 && !canBounce(st, n[0]) {
+		single := st.Left(p) == 1 || teleport
+		if single && len(n) == 1 && !canBounce(st, n[0]) {
 			if deadEnds++; deadEnds > 1 {
 				return false
 			}
@@ -135,6 +143,29 @@ func viable(st *game.State) bool {
 	others := func(p game.Pos) bool { return p != player && free(p) }
 	return len(cells(b, region(b, player, free))) == len(cells(b, others))
 }
+
+// links lists the cells next to p for which ok holds; for a teleport, next
+// to either end of the pair.
+func links(b *game.Board, p game.Pos, ok func(game.Pos) bool) []game.Pos {
+	q, teleport := b.Partner(p)
+	if !teleport {
+		return neighbours(p, ok)
+	}
+	var out []game.Pos
+	seen := map[game.Pos]bool{p: true, q: true}
+	for _, end := range [2]game.Pos{p, q} {
+		for _, n := range neighbours(end, ok) {
+			if !seen[n] {
+				seen[n] = true
+				out = append(out, n)
+			}
+		}
+	}
+	return out
+}
+
+// before orders cells row by row.
+func before(p, q game.Pos) bool { return p.Y < q.Y || p.Y == q.Y && p.X < q.X }
 
 // canBounce reports whether the path can step from q into a single-exit
 // cell and come back to q: q must still accept one more crossing after that
@@ -171,7 +202,8 @@ func cells(b *game.Board, ok func(game.Pos) bool) []game.Pos {
 }
 
 // region returns a test for the cells reachable from start by stepping only
-// on cells for which ok holds (start itself excluded).
+// on cells for which ok holds (start itself excluded). A teleport leads to
+// its partner as well as to its neighbours.
 func region(b *game.Board, start game.Pos, ok func(game.Pos) bool) func(game.Pos) bool {
 	w := b.Width()
 	seen := make([]bool, w*b.Height())
@@ -179,8 +211,12 @@ func region(b *game.Board, start game.Pos, ok func(game.Pos) bool) func(game.Pos
 	for stack := []game.Pos{start}; len(stack) > 0; {
 		p := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
-		for _, d := range game.Dirs {
-			if q := p.Add(d); b.In(q) && !seen[q.Y*w+q.X] && ok(q) {
+		next := neighbours(p, func(q game.Pos) bool { return b.In(q) })
+		if q, ok := b.Partner(p); ok && p != start {
+			next = append(next, q)
+		}
+		for _, q := range next {
+			if !seen[q.Y*w+q.X] && ok(q) {
 				seen[q.Y*w+q.X] = true
 				stack = append(stack, q)
 			}
@@ -201,11 +237,45 @@ func Check(b *game.Board) error {
 		return fmt.Errorf("cells cut off from the start: %s", names(cutOff))
 	}
 
-	// Colour the board like a chessboard: every move changes colour, so a
-	// path makes as many crossings on each colour as on the other, or one
-	// more on the start's colour (a double cell counts twice).
+	if err := checkParity(b); err != nil {
+		return err
+	}
+
+	// A single cell whose only neighbour cannot be crossed twice must end
+	// the path, so there can be only one. So must a teleport pair with a
+	// single neighbour between its two ends.
+	deadEnd := func(p game.Pos) bool {
+		if !cell(p) || p == start || b.At(p).Passes() != 1 {
+			return false
+		}
+		q, teleport := b.Partner(p)
+		if teleport && !before(p, q) {
+			return false
+		}
+		n := links(b, p, cell)
+		return len(n) == 1 && b.At(n[0]).Passes() < 2
+	}
+	if deadEnds := cells(b, deadEnd); len(deadEnds) > 1 {
+		return fmt.Errorf("more than one dead end (%s): the path can only finish in one", names(deadEnds))
+	}
+	return nil
+}
+
+// checkParity colours the board like a chessboard: every move changes
+// colour, so a path makes as many crossings on each colour as on the other,
+// or one more on the start's colour (a double cell counts twice). A
+// teleport whose ends share a colour breaks the alternation, and then
+// nothing is checked.
+func checkParity(b *game.Board) error {
+	start := b.Start()
+	colour := func(p game.Pos) int { return (p.X + p.Y) % 2 }
+	for _, p := range cells(b, func(p game.Pos) bool { _, ok := b.Partner(p); return ok }) {
+		if q, _ := b.Partner(p); colour(p) == colour(q) {
+			return nil
+		}
+	}
 	same := 0
-	for _, p := range cells(b, func(p game.Pos) bool { return (p.X+p.Y)%2 == (start.X+start.Y)%2 }) {
+	for _, p := range cells(b, func(p game.Pos) bool { return colour(p) == colour(start) }) {
 		same += b.At(p).Passes()
 	}
 	other := b.Passes() - same
@@ -213,19 +283,6 @@ func Check(b *game.Board) error {
 		return fmt.Errorf("impossible by parity: colour the cells like a chessboard; "+
 			"the path must make %d crossings on the start's colour and %d on the other, "+
 			"but it needs equal numbers or one more on the start's colour", same, other)
-	}
-
-	// A single cell whose only neighbour cannot be crossed twice must end
-	// the path, so there can be only one.
-	deadEnd := func(p game.Pos) bool {
-		if !cell(p) || p == start || b.At(p).Passes() != 1 {
-			return false
-		}
-		n := neighbours(p, cell)
-		return len(n) == 1 && b.At(n[0]).Passes() < 2
-	}
-	if deadEnds := cells(b, deadEnd); len(deadEnds) > 1 {
-		return fmt.Errorf("more than one dead end (%s): the path can only finish in one", names(deadEnds))
 	}
 	return nil
 }

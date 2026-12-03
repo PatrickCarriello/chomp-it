@@ -1,0 +1,271 @@
+# Chomp It! — Plano de execução
+
+> Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
+> Última revisão: 2026-12-03.
+
+## 1. Conceito
+
+Puzzle por turnos jogado no terminal. O personagem anda por um tabuleiro de casas.
+**Cada casa só pode ser atravessada uma vez**: ao sair dela, ela vira pedra.
+
+- **Vitória:** passar por **todas** as casas jogáveis da fase. A casa inicial já conta como visitada.
+- **Derrota:** ficar sem movimento possível enquanto ainda houver casa não visitada.
+- **Por turnos:** nada acontece sem uma tecla. O jogador pensa o tempo que quiser.
+- **Sem inimigos.** O desafio é só o tabuleiro.
+- **Fases fixas, feitas à mão,** com curva de dificuldade. Nada de geração aleatória no jogo.
+- Não há itens obrigatórios a comer. Os itens que existem são **poderes** que dão uma ação especial
+  (ver §4).
+
+## 2. Regras de pontuação, desfazer e tempo
+
+### Desfazer
+- **Um uso por tentativa.** Desfaz o último movimento.
+- O uso fica **registrado no resultado** da fase. Completar sem desfazer vale mais pontos.
+- Quando o jogador fica preso e ainda tem o desfazer, o jogo oferece *Desfazer* ou *Reiniciar*.
+  Sem desfazer disponível, oferece só *Reiniciar*.
+- Reiniciar (`R`) começa uma tentativa nova, com o desfazer disponível de novo.
+
+### Tempo (duas contagens)
+| Contagem | Como funciona | Muda? |
+|---|---|---|
+| **Tempo da primeira conclusão** | Soma o tempo de **todas** as tentativas, desde a primeira vez que a fase foi aberta até a primeira vitória | Nunca, fica gravado |
+| **Melhor tempo** | Tempo de uma **única** tentativa vitoriosa (reiniciar zera o relógio) | Sim, sempre que o jogador bater o recorde |
+
+- O relógio só corre com a tela de jogo ativa. Pausar (`Esc`) ou sair do terminal congela a contagem.
+- Os dois tempos aparecem no mapa de fases e na tela de vitória.
+
+### Pontuação (proposta, a calibrar nos playtests)
+Todas as vitórias têm o mesmo número de movimentos (um por casa), então movimentos não servem para
+pontuar. Proposta:
+
+```
+pontos = base + bônus_sem_desfazer + bônus_tempo
+  base               = nº de casas da fase × 10
+  bônus_sem_desfazer = 50% da base, se o desfazer não foi usado
+  bônus_tempo        = até 50% da base, decrescendo linearmente do 0 s até o "tempo-alvo" da fase
+```
+
+- O tempo-alvo é definido por fase no próprio arquivo da fase.
+- Cada fase guarda a **melhor pontuação**. A pontuação total do jogador é a soma das melhores.
+- Não há estrelas, só a pontuação.
+
+## 3. Controles
+
+| Ação | Teclas |
+|---|---|
+| Mover | Setas ou `W A S D` |
+| Ação especial (usar poder) | **Configurável:** `Espaço` (padrão), `F` ou `Z` |
+| Desfazer (1×) | `U` ou `Backspace` (não usa `Z`, que pode ser a ação) |
+| Reiniciar fase | `R` |
+| Pausa / menu | `Esc` |
+
+## 4. Elementos de fase (progressão)
+
+Cada elemento novo é apresentado com **cerca de 10 fases**:
+
+1. **2 a 3 fases de introdução**, em que o elemento é óbvio e quase ensina sozinho.
+2. **4 a 5 fases de exploração**, que usam o elemento de formas variadas.
+3. **2 a 3 fases de combinação** com os elementos anteriores.
+
+### Catálogo
+| # | Elemento | Comportamento |
+|---|---|---|
+| 0 | Casa comum / parede / vazio | Base do jogo |
+| 1 | Seta de mão única | Só pode ser atravessada na direção da seta |
+| 2 | Casa dupla | Aguenta 2 passagens antes de virar pedra |
+| 3 | Teleporte (par) | Entrar em um leva ao outro, e os dois contam como visitados |
+| 4 | Gelo | O personagem desliza até parar, e cada casa deslizada conta como visitada |
+| 5 | Chave e porta | A porta só pode ser atravessada depois de pegar a chave |
+| 6 | Botão / alavanca | Abre e fecha casas bloqueadas por "grade" |
+| 7 | Poder: **pular** | Item que dá um uso de "saltar sobre 1 casa fechada" |
+| 8 | Poder: **quebrar pedra** | Item que dá um uso de "reabrir 1 pedra adjacente" |
+
+Os poderes (7 e 8) são **itens recolhidos na própria fase**, o que limita o uso. A ação é ativada pela
+tecla de ação seguida de uma direção.
+
+### Backlog para versões futuras (ideias)
+- Casa que só pode ser a **última** visitada (saída).
+- Casas coloridas que precisam ser visitadas **em ordem**.
+- Ponte: um cruzamento que pode ser atravessado duas vezes, uma na horizontal e outra na vertical.
+- Casa que "empurra" o personagem para uma direção ao entrar.
+- Itens de poder novos.
+
+## 5. Plano de conteúdo
+
+| Marco | Fases | Elementos |
+|---|---|---|
+| **Protótipo (v0.x)** | ~20 | 0, 1 e começo do 2 |
+| **v1.0 (primeira publicação nas lojas)** | **100** | 0 a 8 |
+| **v1.1, v1.2, …** | +~50 por versão | ~4 a 5 elementos novos por versão, do backlog |
+
+Distribuição proposta para a v1.0, em 10 "mundos" de 10 fases:
+
+| Mundo | Fases | Tema |
+|---|---|---|
+| 1 | 1–10 | Básico: tabuleiros pequenos (~5×5 a 8×8), formas e becos |
+| 2 | 11–20 | Setas de mão única |
+| 3 | 21–30 | Casa dupla |
+| 4 | 31–40 | Teleporte |
+| 5 | 41–50 | Gelo |
+| 6 | 51–60 | Chave e porta |
+| 7 | 61–70 | Botões / alavancas |
+| 8 | 71–80 | Poder: pular |
+| 9 | 81–90 | Poder: quebrar pedra |
+| 10 | 91–100 | Desafios finais combinando tudo |
+
+**O mapa de fases é agrupado por mundo**, para não virar uma lista enorme quando o jogo passar de
+150 fases.
+
+### Regras de desbloqueio
+- As fases concluídas podem ser rejogadas.
+- Só a **próxima** fase não concluída fica disponível. As demais ficam bloqueadas.
+- **As fases novas sempre entram no fim da lista.** Cada fase tem um **ID estável**, como
+  `w02-l05` ou um slug, e não um índice numérico. Assim os saves de versões antigas continuam válidos.
+
+## 6. Tabuleiro e tela
+
+- **Tamanho máximo fixo: 32×20 casas.** Cada casa ocupa 2 colunas no terminal, então o tabuleiro
+  cheio usa 64×20, mais a moldura e a barra de informações. Cabe em um terminal de ~80×26.
+- O tabuleiro inteiro fica sempre visível. Não há câmera rolando, porque o jogador precisa ver tudo
+  para planejar.
+- As fases iniciais usam uma área menor, centralizada.
+- Se o terminal for menor que o mínimo, o jogo mostra o aviso "Aumente a janela do terminal".
+- O 64×64 da ideia original foi descartado: não cabe em terminais comuns.
+
+## 7. Telas
+
+1. **Menu inicial:** Novo jogo (pede confirmação se já houver progresso), Continuar, Mapa de fases,
+   Opções e Sair.
+2. **Mapa de fases:** mundos e fases, com estado (✓ concluída / ▶ próxima / 🔒 bloqueada),
+   melhor pontuação, tempos e uso do desfazer.
+3. **Jogo:** tabuleiro, nome e número da fase, casas restantes, relógio, poderes em mãos, desfazer
+   disponível e barra de teclas.
+4. **Vitória / derrota:** resultado, tempos, pontuação e as opções Próxima, Repetir e Mapa.
+5. **Opções:** idioma, tecla de ação (`Espaço` / `F` / `Z`) e esquema de cores.
+6. **Ajuda:** legenda dos elementos já desbloqueados.
+
+## 8. Idiomas
+
+Inglês, chinês (simplificado), hindi, espanhol, francês, árabe*, bengali, português, russo e japonês.
+
+- Os textos ficam em `locales/<código>.json` embutidos no binário, com chaves como `menu.new_game`.
+- O idioma vem do `$LANG` (ou da configuração do Windows) e pode ser trocado em Opções.
+- Chinês e japonês têm largura dupla, tratada com `go-runewidth`.
+- \*Os terminais suportam mal o árabe (escrito da direita para a esquerda). Decidir entre manter com
+  layout simplificado ou trocar por alemão ou indonésio.
+- Pedir revisão de falantes nativos antes da v1.0.
+
+## 9. Stack técnica
+
+- **Go** gera um binário estático e faz cross-compile para Linux, Windows e macOS.
+- **`github.com/gdamore/tcell/v2`** cuida do terminal. Tem poucas dependências, já está empacotado no
+  Debian e suporta o console do Windows.
+- **Poucas dependências, de propósito:** o Debian exige que cada dependência Go também seja um pacote
+  Debian.
+- O save fica em JSON em `os.UserConfigDir()/chomp-it/` (`~/.config/chomp-it` no Linux,
+  `%AppData%\chomp-it` no Windows). O arquivo tem um campo de versão, para permitir migrações.
+
+### Estrutura
+```
+cmd/chomp-it/main.go
+internal/
+  game/      regras puras: estado, movimento, elementos, vitória/derrota, desfazer, poderes (sem I/O)
+  level/     parser + fases embutidas (go:embed levels/**/*.txt)
+  score/     pontuação e tempos
+  save/      progresso e configurações
+  i18n/      traduções
+  ui/        telas e renderização (tcell)
+levels/      arquivos de fase, um por fase, organizados por mundo
+locales/     traduções
+tools/
+  solver/    valida que toda fase tem solução; conta soluções; sugere o tempo-alvo
+  lint/      checa as fases (tamanho, IDs únicos, caracteres válidos)
+docs/
+  PLANO.md
+  chomp-it.6 man page (exigida pelo Debian)
+.goreleaser.yaml
+```
+
+### Formato de fase (rascunho)
+```
+id: w01-l03
+name: level.w01_l03
+target_time: 45
+---
+#########
+#S......#
+#.##.##.#
+#.......#
+#########
+```
+`S` = início, `.` = casa, `#` = parede, espaço = fora do tabuleiro. Cada elemento novo ganha um
+caractere próprio, por exemplo `> < ^ v` para as setas, `2` para a casa dupla, `a`/`A` para o par de
+teleporte e `~` para o gelo.
+
+### Ferramentas de produção de fases
+Com mais de 100 fases e +50 por versão, as ferramentas viram prioridade:
+- O **solver** roda no CI (já implementado em `internal/solver`, verificado por `levels/levels_test.go`).
+  Hoje é uma busca em profundidade simples. Para tabuleiros grandes, vai precisar de podas: checar
+  conectividade das casas restantes, becos sem saída e paridade. Uma fase sem solução, ou com solução trivial demais, quebra o build.
+- Um **modo de teste** no próprio jogo (`chomp-it --play levels/arquivo.txt`).
+- Um **editor de fases** no terminal, opcional, depois da v0.x.
+
+## 10. Fases de execução
+
+| Fase | Entregas |
+|---|---|
+| **0. Fundação** ✅ | Licença MIT, `go mod`, CI no GitHub Actions (testes, lint, build Linux/Windows/macOS), checar se o nome `chomp-it` está livre no Debian, Snap e winget |
+| **1. Núcleo** ✅ | `internal/game` com testes: movimento, casa vira pedra, vitória/derrota, desfazer 1×; renderização básica de 1 fase |
+| **2. Telas e progresso** | Menu, mapa por mundos, save, opções (tecla de ação, idioma), relógio duplo, pontuação, i18n com pt e en |
+| **3. Ferramentas** | Parser final, solver e lint de fases no CI, modo `--play` |
+| **4. Protótipo v0.x** | ~20 fases (mundo 1 + mundo 2 + começo do 3), playtests, calibrar a pontuação |
+| **5. Conteúdo v1.0** | Elementos 2 a 8 implementados, 100 fases, 10 idiomas, ajuda e legenda, man page |
+| **6. Polimento** | Fallback para 16 cores, respeito a `NO_COLOR`, `--version`, `--help`, `--reset-progress` |
+| **7. Distribuição rápida** | §11.A |
+| **8. Repositórios oficiais** | §11.B |
+
+## 11. Publicação
+
+### A. Canais sem aprovação de terceiros (dias)
+Todos a partir do GoReleaser, disparado pela criação de uma tag `vX.Y.Z`:
+
+| Canal | Comando do usuário |
+|---|---|
+| GitHub Releases | download de `.tar.gz`, `.zip`, `.deb` e `.rpm` |
+| **Snap Store** (loja oficial do Ubuntu) | `sudo snap install chomp-it` |
+| PPA no Launchpad | `sudo add-apt-repository ppa:<usuario>/chomp-it && sudo apt install chomp-it` |
+| Homebrew (macOS e Linux) | `brew install <tap>/chomp-it` |
+| AUR (Arch) | `yay -S chomp-it` |
+| **winget** (oficial da Microsoft) | `winget install chomp-it` (via PR em `microsoft/winget-pkgs`) |
+| Scoop (Windows) | `scoop install chomp-it` |
+
+No Windows, um `.exe` sem assinatura pode disparar o aviso do SmartScreen. A assinatura de código é
+opcional e paga.
+
+### B. Repositórios oficiais: Debian → Ubuntu (2 a 6 meses)
+Para `sudo apt install chomp-it` funcionar no Ubuntu **sem PPA**, o caminho é entrar no Debian. O
+Ubuntu importa os pacotes do Debian automaticamente para o *universe*.
+
+1. **Pré-requisitos:** licença livre, `debian/copyright` exato, man page, build sem acesso à rede e
+   todas as dependências já empacotadas no Debian.
+2. **Abrir um bug ITP** (Intent To Package) contra o pseudo-pacote `wnpp`.
+3. **Empacotar** com `dh-make-golang` e `dh-golang`, seção `games`, binário em `/usr/games/chomp-it`,
+   sem nenhum aviso do `lintian`.
+4. **Enviar ao mentors.debian.net** e pedir um sponsor. O Debian Games Team e o Debian Go Packaging
+   Team são os mais indicados.
+5. **Caminho no Debian:** `unstable`, depois a fila NEW (de dias a semanas), depois `testing`, depois a
+   próxima versão estável.
+6. **Ubuntu:** o pacote é sincronizado para a próxima versão do Ubuntu cujo *Debian Import Freeze*
+   ainda não passou. Versões já lançadas, incluindo as LTS, **não** recebem o pacote; para elas ficam
+   o Snap e o PPA.
+7. **Atualizações** (+50 fases por versão): basta um novo upload ao Debian a cada versão, sem novo ITP.
+8. **Fedora (opcional):** *package review* no Bugzilla com sponsor.
+
+## 12. Decisões em aberto
+
+- [ ] Fórmula final da pontuação (o peso do tempo em relação ao desfazer) e o cálculo do tempo-alvo.
+- [ ] Árabe ou outro idioma no lugar.
+- [x] Licença: **MIT**.
+- [ ] Visual: caracteres e cores do personagem, das casas, das pedras e de cada elemento.
+- [ ] Ordem dos mundos 2 a 9 (validar a sugestão atual nos playtests).
+- [ ] Poderes: o jogador pode acumular vários usos do mesmo poder?

@@ -1,0 +1,10 @@
+# Build output
+/chomp-it
+/chomp-it.exe
+/dist/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

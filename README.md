@@ -59,6 +59,7 @@ target_time: 15
 | `S` | start (a plain cell) |
 | `2` | double cell: cross it twice |
 | `>` `<` `^` `v` | arrow: cross it once, only in its direction |
+| `a` `b` `c` `d` | teleport: each letter used appears twice; entering one lands on the other, crossing both |
 | `#` | wall |
 | space | outside the board |
 
@@ -80,7 +81,12 @@ go run ./tools/levelcheck -show my-level.txt
 go run ./tools/levelgen -w 7 -h 6 -n 3
 go run ./tools/levelgen -w 6 -h 5 -arrows 2 -n 3
 go run ./tools/levelgen -w 5 -h 5 -doubles 1 -n 3
+go run ./tools/levelgen -w 7 -h 6 -teleports 2 -fill 0.65 -n 3
 ```
+
+A lower `-fill` leaves more inner walls, which usually means fewer solutions
+(harder levels). The generator uses every CPU; on large boards, lower
+`-tries` or `-max-nodes` to keep it quick.
 
 `go test ./...` (and CI) fails if any shipped level is impossible.
 

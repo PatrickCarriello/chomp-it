@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-03.
+> Última revisão: 2026-12-03 (teleportes e mundos 2 a 4).
 
 ## 1. Conceito
 
@@ -78,8 +78,8 @@ Cada elemento novo é apresentado com **cerca de 10 fases**:
 |---|---|---|
 | 0 | Casa comum / parede / vazio | Base do jogo |
 | 1 | Seta de mão única ✅ | Só pode ser atravessada no sentido da seta: entra e sai seguindo a seta |
-| 2 | Casa dupla ✅ | **Precisa** ser atravessada 2 vezes (racha na 1ª, vira pedra na 2ª); conta 2× para vencer |
-| 3 | Teleporte (par) | Entrar em um leva ao outro, e os dois contam como visitados |
+| 2 | Casa dupla ✅ | **Precisa** ser atravessada 2 vezes (racha na 1ª, vira pedra na 2ª); conta 2× para vencer. Confirmado no playtest |
+| 3 | Teleporte (par) ✅ | Entrar em um leva ao outro, e os dois contam como visitados. Até 4 pares por fase, cada um com sua letra (`A` a `D`) e sua cor |
 | 4 | Gelo | O personagem desliza até parar, e cada casa deslizada conta como visitada |
 | 5 | Chave e porta | A porta só pode ser atravessada depois de pegar a chave |
 | 6 | Botão / alavanca | Abre e fecha casas bloqueadas por "grade" |
@@ -205,8 +205,8 @@ target_time: 45
 #########
 ```
 `S` = início, `.` = casa, `#` = parede, espaço = fora do tabuleiro. Cada elemento novo ganha um
-caractere próprio, por exemplo `> < ^ v` para as setas, `2` para a casa dupla, `a`/`A` para o par de
-teleporte e `~` para o gelo.
+caractere próprio: `> < ^ v` para as setas, `2` para a casa dupla, `a` a `d` para os teleportes (cada
+letra aparece em exatamente 2 casas, que formam o par) e, no futuro, `~` para o gelo.
 
 ### Dicas na tela
 Uma fase pode ter `hint: hint.<nome>` no cabeçalho. A dica é uma chave de tradução, exibida acima do
@@ -228,12 +228,14 @@ Com mais de 100 fases e +50 por versão, as ferramentas viram prioridade:
   soluções (um indicador de dificuldade) e, com `-show`, uma solução numerada no tabuleiro. Uma fase sem solução, ou com solução trivial demais, quebra o build.
 - Um **modo de teste** no próprio jogo: `chomp-it --play arquivo.txt`. O `R` relê o arquivo do disco,
   então dá para editar e testar sem reabrir o jogo. Nada é salvo.
-- **`go run ./tools/levelgen -w 7 -h 6 [-arrows N] [-doubles N]`** gera rascunhos a partir de um
-  caminho aleatório que nunca se cruza (só nas casas duplas), então todo rascunho tem solução. As
+- **`go run ./tools/levelgen -w 7 -h 6 [-arrows N] [-doubles N] [-teleports N]`** gera rascunhos a
+  partir de um caminho aleatório que nunca se cruza (só nas casas duplas), então todo rascunho tem
+  solução. Nos teleportes, o caminho entra numa casa nova e salta para outra casa nova longe dali. As
   setas são postas em trechos retos do caminho, apontando para onde ele segue. Os rascunhos saem
   ordenados do mais difícil para o mais fácil (menos soluções, mais bifurcações). Para as setas, ele
   mostra também quantas soluções haveria sem elas, o que indica o quanto as setas restringem.
-  O designer escolhe e ajusta os rascunhos.
+  O designer escolhe e ajusta os rascunhos. Um `-fill` menor (0,6 a 0,7) deixa mais paredes internas
+  e costuma dar fases mais difíceis; com `-fill` alto, as salas abertas têm centenas de soluções.
 - Um **editor de fases** no terminal, opcional, depois da v0.x.
 
 ## 10. Fases de execução
@@ -244,8 +246,8 @@ Com mais de 100 fases e +50 por versão, as ferramentas viram prioridade:
 | **1. Núcleo** ✅ | `internal/game` com testes: movimento, casa vira pedra, vitória/derrota, desfazer 1×; renderização básica de 1 fase |
 | **2. Telas e progresso** ✅ | Menu, mapa por mundos, save, opções (tecla de ação, idioma), relógio duplo, pontuação, i18n com pt e en |
 | **3. Ferramentas** ✅ | Parser final, solver e lint de fases no CI, modo `--play` |
-| **4. Protótipo v0.x** 🧪 em playtest | ~20 fases (mundo 1 + mundo 2 + começo do 3), playtests, calibrar a pontuação |
-| **5. Conteúdo v1.0** | Elementos 2 a 8 implementados, 100 fases, 10 idiomas, ajuda e legenda, man page |
+| **4. Protótipo v0.x** ✅ | 20 fases (mundo 1 + mundo 2 + começo do 3), playtest aprovado |
+| **5. Conteúdo v1.0** 🚧 | Elementos 3 a 8 implementados, 100 fases, 10 idiomas, ajuda e legenda, man page. Um PR por elemento (com o seu mundo de 10 fases), depois idiomas, ajuda e man page |
 | **6. Polimento** | Fallback para 16 cores, respeito a `NO_COLOR`, `--version`, `--help`, `--reset-progress` |
 | **7. Distribuição rápida** | §11.A |
 | **8. Repositórios oficiais** | §11.B |
@@ -294,7 +296,7 @@ Ubuntu importa os pacotes do Debian automaticamente para o *universe*.
 - [x] Licença: **MIT**.
 - [ ] Visual: caracteres e cores do personagem, das casas, das pedras e de cada elemento.
 - [ ] Ordem dos mundos 2 a 9 (validar a sugestão atual nos playtests).
-- [ ] Casa dupla: confirmar que ela **precisa** ser atravessada 2 vezes (decisão atual). A
-  alternativa seria a 2ª passagem ser opcional, o que deixa as fases mais fáceis.
-- [ ] Playtest das 20 fases do protótipo: curva de dificuldade e tempos-alvo (hoje ~2 s por casa).
+- [x] Casa dupla: **precisa** ser atravessada 2 vezes (mantido após o playtest).
+- [x] Playtest das 20 fases do protótipo: progressão aprovada. O tempo-alvo de ~2 s por casa fica
+  folgado nas fases fáceis, mas está bom nas difíceis; **mantido**.
 - [ ] Poderes: o jogador pode acumular vários usos do mesmo poder?

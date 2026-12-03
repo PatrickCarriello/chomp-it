@@ -17,6 +17,7 @@
 //	'.'  cell                       'S'  start (a plain cell)
 //	'2'  double cell (crossed twice)
 //	'>' '<' '^' 'v'  arrows (crossed once, only in their direction)
+//	'a' 'b' 'c' 'd'  teleports: each letter used must appear exactly twice
 //
 // Short rows are padded with void. Lines starting with ';' in the header are
 // comments.
@@ -76,6 +77,10 @@ var tiles = map[rune]game.Tile{
 	'v': game.ArrowDown,
 	'<': game.ArrowLeft,
 	'>': game.ArrowRight,
+	'a': game.TeleportA,
+	'b': game.TeleportB,
+	'c': game.TeleportC,
+	'd': game.TeleportD,
 }
 
 // Parse reads one level file. name is used only in error messages.

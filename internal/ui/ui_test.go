@@ -378,3 +378,18 @@ func TestDrawElementsAndHint(t *testing.T) {
 	f.press(right) // into the arrow, leaving the double cracked
 	f.see("▓▓░░● · ")
 }
+
+func TestDrawTeleports(t *testing.T) {
+	load := func() (*level.Level, error) {
+		return level.Parse("t.txt", "id: t\ntarget_time: 9\nhint: hint.teleport\n---\nSa#a.\n.bb..")
+	}
+	f := &fixture{t: t, clock: time.Unix(0, 0)}
+	app, err := NewLevelTester(load, save.Settings{Language: "en"}, func() time.Time { return f.clock })
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.app = app
+	f.see("Letter cells are teleports", "● A ██A · ", "· B B · · ")
+	f.press(right)
+	f.see("▓▓▓▓██● · ")
+}

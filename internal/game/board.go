@@ -29,7 +29,17 @@ const (
 	ArrowDown
 	ArrowLeft
 	ArrowRight
+	// TeleportA to TeleportD are teleport pairs: each appears on exactly two
+	// cells. Entering one moves the player to the other; both are crossed
+	// by that single move.
+	TeleportA
+	TeleportB
+	TeleportC
+	TeleportD
 )
+
+// Teleports is the number of teleport pairs a board can have.
+const Teleports = 4
 
 // Passes is how many times the tile must be crossed: 0 for Void and Wall.
 func (t Tile) Passes() int {
@@ -53,6 +63,14 @@ func (t Tile) Arrow() (Dir, bool) {
 		return Left, true
 	case ArrowRight:
 		return Right, true
+	}
+	return 0, false
+}
+
+// Teleport returns the pair index (0 to Teleports-1) of a teleport tile.
+func (t Tile) Teleport() (int, bool) {
+	if t >= TeleportA && t <= TeleportD {
+		return int(t - TeleportA), true
 	}
 	return 0, false
 }
@@ -102,11 +120,13 @@ type Board struct {
 	w, h  int
 	tiles []Tile
 	start Pos
+	// partner maps each teleport cell to the other cell of its pair.
+	partner map[Pos]Pos
 }
 
 // NewBoard builds a board from rows of tiles. All rows must have the same
-// length, the size must not exceed MaxWidth x MaxHeight and start must be a
-// Floor cell.
+// length, the size must not exceed MaxWidth x MaxHeight, start must be a
+// Floor cell and each teleport kind used must appear on exactly two cells.
 func NewBoard(rows [][]Tile, start Pos) (*Board, error) {
 	h := len(rows)
 	if h == 0 {
@@ -129,7 +149,33 @@ func NewBoard(rows [][]Tile, start Pos) (*Board, error) {
 	if b.At(start) != Floor {
 		return nil, fmt.Errorf("start %v is not a plain floor cell", start)
 	}
-	return b, nil
+	return b, b.pairTeleports()
+}
+
+func (b *Board) pairTeleports() error {
+	var ends [Teleports][]Pos
+	for i, t := range b.tiles {
+		if k, ok := t.Teleport(); ok {
+			ends[k] = append(ends[k], Pos{i % b.w, i / b.w})
+		}
+	}
+	b.partner = map[Pos]Pos{}
+	for k, ps := range ends {
+		switch len(ps) {
+		case 0:
+		case 2:
+			b.partner[ps[0]], b.partner[ps[1]] = ps[1], ps[0]
+		default:
+			return fmt.Errorf("teleport %c is on %d cells, want 2", 'a'+k, len(ps))
+		}
+	}
+	return nil
+}
+
+// Partner returns the other end of the teleport at p.
+func (b *Board) Partner(p Pos) (Pos, bool) {
+	q, ok := b.partner[p]
+	return q, ok
 }
 
 // Width returns the board width in cells.

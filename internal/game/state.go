@@ -95,8 +95,9 @@ func (s *State) CanMove(d Dir) bool {
 }
 
 // Move moves the player one cell in d. A cell turns to stone once crossed as
-// many times as it requires. It returns false, changing nothing, if the move
-// is not legal.
+// many times as it requires. Entering a teleport moves the player on to the
+// other end of the pair, which is crossed too. It returns false, changing
+// nothing, if the move is not legal.
 func (s *State) Move(d Dir) bool {
 	if !s.CanMove(d) {
 		return false
@@ -105,6 +106,10 @@ func (s *State) Move(d Dir) bool {
 	s.prev = &prev
 	s.cur.player = s.cur.player.Add(d)
 	s.enter(s.cur.player)
+	if q, ok := s.board.Partner(s.cur.player); ok {
+		s.cur.player = q
+		s.enter(q)
+	}
 	s.cur.moves++
 	s.updateStatus()
 	return true

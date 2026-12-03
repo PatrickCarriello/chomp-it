@@ -64,5 +64,6 @@
   "error.save_failed": "Could not save your progress",
 
   "hint.arrows": "Arrow cells can only be crossed in the direction they point.",
-  "hint.double": "Diamond cells must be crossed twice."
+  "hint.double": "Diamond cells must be crossed twice.",
+  "hint.teleport": "Letter cells are teleports: step on one to come out at the other."
 }

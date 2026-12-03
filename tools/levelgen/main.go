@@ -3,7 +3,9 @@
 // shipped as fixed files.
 //
 // Each draft is built from a random walk that never crosses itself (except
-// through double cells), so it always has at least one solution. Cells off
+// through double cells), so it always has at least one solution. With
+// teleports, the walk steps onto a fresh cell and jumps to another fresh
+// cell elsewhere: the pair of cells becomes a teleport. Cells off
 // the walk become walls. Arrows are placed on straight stretches of the
 // walk, pointing the way it goes, so the walk stays a solution. Drafts are
 // ranked hardest first: fewest solutions, then most junctions (cells with
@@ -12,6 +14,7 @@
 //	go run ./tools/levelgen -w 7 -h 6 -n 3
 //	go run ./tools/levelgen -w 8 -h 6 -arrows 3 -n 3
 //	go run ./tools/levelgen -w 6 -h 6 -doubles 2 -n 3
+//	go run ./tools/levelgen -w 7 -h 6 -teleports 1 -n 3
 package main
 
 import (
@@ -19,8 +22,10 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"os"
+	"runtime"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/PatrickCarriello/chomp-it/internal/game"
 	"github.com/PatrickCarriello/chomp-it/internal/level"
@@ -28,9 +33,11 @@ import (
 )
 
 type config struct {
-	w, h, arrows, doubles int
-	fill                  float64
-	minSolutions          int
+	w, h, arrows, doubles, teleports int
+	fill                             float64
+	minSolutions                     int
+	// limit and maxNodes bound the search that measures each draft.
+	limit, maxNodes int
 }
 
 func main() {
@@ -40,12 +47,19 @@ func main() {
 	flag.Float64Var(&c.fill, "fill", 0.8, "least share of the board the walk must cover")
 	flag.IntVar(&c.arrows, "arrows", 0, "arrows to place")
 	flag.IntVar(&c.doubles, "doubles", 0, "double cells to allow (the walk crosses itself there)")
+	flag.IntVar(&c.teleports, "teleports", 0, fmt.Sprintf("teleport pairs to place (at most %d)", game.Teleports))
 	flag.IntVar(&c.minSolutions, "min-solutions", 1, "skip drafts with fewer solutions")
+	flag.IntVar(&c.limit, "limit", 200, "stop counting a draft's solutions at this many")
+	flag.IntVar(&c.maxNodes, "max-nodes", 1_000_000, "search budget per draft; drafts that need more are skipped")
 	n := flag.Int("n", 5, "drafts to print")
 	tries := flag.Int("tries", 3000, "walks to generate")
 	seed := flag.Uint64("seed", 1, "random seed (same seed, same drafts)")
 	flag.Parse()
 
+	if c.teleports > game.Teleports {
+		fmt.Fprintf(os.Stderr, "levelgen: at most %d teleport pairs\n", game.Teleports)
+		os.Exit(2)
+	}
 	if c.w+2 > game.MaxWidth || c.h+2 > game.MaxHeight {
 		fmt.Fprintf(os.Stderr, "levelgen: board too big, max %dx%d inside the wall\n", game.MaxWidth-2, game.MaxHeight-2)
 		os.Exit(2)
@@ -74,23 +88,46 @@ type draft struct {
 }
 
 // generate makes up to tries walks and returns the distinct usable drafts,
-// hardest first.
+// hardest first. The walks are made in order, so a seed always gives the
+// same drafts; measuring them, the slow part, runs on every CPU.
 func generate(rng *rand.Rand, c config, tries int) []draft {
 	seen := map[string]bool{}
-	var out []draft
+	var texts []string
 	for range tries {
 		g, ok := walk(rng, c)
 		if !ok {
 			continue
 		}
-		text := g.String()
-		if seen[text] {
-			continue
+		if text := g.String(); !seen[text] {
+			seen[text] = true
+			texts = append(texts, text)
 		}
-		seen[text] = true
-		d, ok := evaluate(text, c)
-		if ok {
-			out = append(out, d)
+	}
+
+	results := make([]*draft, len(texts))
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for range runtime.NumCPU() {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range jobs {
+				if d, ok := evaluate(texts[i], c); ok {
+					results[i] = &d
+				}
+			}
+		}()
+	}
+	for i := range texts {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+
+	var out []draft
+	for _, d := range results {
+		if d != nil {
+			out = append(out, *d)
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -155,6 +192,7 @@ func walk(rng *rand.Rand, c config) (grid, bool) {
 	dirs := []game.Dir{}
 	visits[start.Y][start.X] = 1
 	doubles := 0
+	var teleports [][2]game.Pos
 
 	// canEnter: a fresh cell, or (to make a double) a cell crossed once,
 	// straight through and across the first crossing.
@@ -180,6 +218,15 @@ func walk(rng *rand.Rand, c config) (grid, bool) {
 		}
 		if len(options) == 0 {
 			break
+		}
+		if len(teleports) < c.teleports && len(path) > 2 && rng.IntN(6) == 0 {
+			if t, u, ok := teleportJump(rng, visits, cur, options); ok {
+				visits[t.Y][t.X], visits[u.Y][u.X] = 1, 1
+				path = append(path, t, u)
+				dirs = append(dirs, dirTo(cur, t), jump)
+				teleports = append(teleports, [2]game.Pos{t, u})
+				continue
+			}
 		}
 		// Prefer cells with fewer onward options (Warnsdorff's rule) to fill
 		// the box, with some randomness for variety.
@@ -208,7 +255,7 @@ func walk(rng *rand.Rand, c config) (grid, bool) {
 		dirs = append(dirs, best)
 	}
 
-	if doubles < c.doubles || float64(distinct(visits)) < c.fill*float64(c.w*c.h) {
+	if doubles < c.doubles || len(teleports) < c.teleports || float64(distinct(visits)) < c.fill*float64(c.w*c.h) {
 		return grid{}, false
 	}
 	// A walk must not end on a double's second crossing: it would leave a
@@ -228,9 +275,66 @@ func walk(rng *rand.Rand, c config) (grid, bool) {
 		}
 	}
 	g.cells[start.Y][start.X] = 'S'
+	for k, pair := range teleports {
+		for _, p := range pair {
+			g.cells[p.Y][p.X] = rune('a' + k)
+		}
+	}
 	placeArrows(rng, g, path, dirs, c.arrows)
 	return g, true
 }
+
+// jump stands in dirs for the move from a teleport to its partner, which is
+// not a step in any direction.
+const jump game.Dir = 255
+
+// teleportJump picks a fresh cell t next to cur (among options) and a fresh
+// cell u away from it, with somewhere to go next: entering t lands on u.
+func teleportJump(rng *rand.Rand, visits [][]int, cur game.Pos, options []game.Dir) (t, u game.Pos, ok bool) {
+	h, w := len(visits), len(visits[0])
+	fresh := func(p game.Pos) bool { return p.X >= 0 && p.Y >= 0 && p.X < w && p.Y < h && visits[p.Y][p.X] == 0 }
+	var ts []game.Pos
+	for _, d := range options {
+		if p := cur.Add(d); fresh(p) {
+			ts = append(ts, p)
+		}
+	}
+	if len(ts) == 0 {
+		return t, u, false
+	}
+	t = ts[rng.IntN(len(ts))]
+	var us []game.Pos
+	for y := range h {
+		for x := range w {
+			p := game.Pos{X: x, Y: y}
+			if !fresh(p) || abs(p.X-t.X)+abs(p.Y-t.Y) < 3 {
+				continue // too close to t: the jump would mean little
+			}
+			for _, d := range game.Dirs {
+				if q := p.Add(d); q != t && fresh(q) {
+					us = append(us, p)
+					break
+				}
+			}
+		}
+	}
+	if len(us) == 0 {
+		return t, u, false
+	}
+	return t, us[rng.IntN(len(us))], true
+}
+
+// dirTo returns the direction of the step from p to its neighbour q.
+func dirTo(p, q game.Pos) game.Dir {
+	for _, d := range game.Dirs {
+		if p.Add(d) == q {
+			return d
+		}
+	}
+	panic("not neighbours")
+}
+
+func abs(n int) int { return max(n, -n) }
 
 // crossesStraight reports whether entering p moving d (and going on in d)
 // crosses its first crossing at a right angle, as a double cell requires
@@ -288,8 +392,10 @@ func evaluate(text string, c config) (draft, bool) {
 		return draft{}, false
 	}
 	b := lv.Board
-	r := solver.Search(b, solver.Options{Limit: 500, MaxNodes: 2_000_000})
-	if !r.Solvable() || r.Solutions < c.minSolutions {
+	opts := solver.Options{Limit: c.limit, MaxNodes: c.maxNodes}
+	r := solver.Search(b, opts)
+	// A search cut short gives a count that means nothing: skip the draft.
+	if !r.Solvable() || r.Solutions < c.minSolutions || !r.Complete && r.Solutions < c.limit {
 		return draft{}, false
 	}
 	d := draft{grid: text, cells: b.Cells(), solutions: r.Solutions, junctions: junctions(b)}

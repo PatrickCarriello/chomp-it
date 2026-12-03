@@ -24,6 +24,15 @@ var (
 	styleDouble = styleBase.Foreground(tcell.ColorFuchsia)
 )
 
+// Each teleport pair is drawn as its own letter in its own colour, so pairs
+// can be told apart without relying on colour alone.
+var styleTeleport = [game.Teleports]tcell.Style{
+	styleBase.Foreground(tcell.ColorGreen).Bold(true),
+	styleBase.Foreground(tcell.ColorAqua).Bold(true),
+	styleBase.Foreground(tcell.ColorRed).Bold(true),
+	styleBase.Foreground(tcell.ColorPurple).Bold(true),
+}
+
 const (
 	glyphWall   = "██"
 	glyphFloor  = "· "
@@ -311,6 +320,9 @@ func (v *playView) cell(pos game.Pos) (string, tcell.Style) {
 	}
 	if d, ok := tile.Arrow(); ok {
 		return glyphArrow[d], styleArrow
+	}
+	if k, ok := tile.Teleport(); ok {
+		return string(rune('A'+k)) + " ", styleTeleport[k]
 	}
 	return glyphFloor, styleFloor
 }

@@ -48,6 +48,15 @@ func TestDrawSolutionThroughTeleport(t *testing.T) {
 	}
 }
 
+func TestDrawSolutionOnIce(t *testing.T) {
+	lv, _ := level.Parse("t", "id: t\ntarget_time: 9\n---\nS~~..")
+	got := drawSolution(lv.Board, solver.Solve(lv.Board))
+	want := "       1   2   2   2   3\n" // one slide over the ice, onto the first plain cell
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 func TestLoadShippedLevels(t *testing.T) {
 	levels, err := load("../../levels")
 	if err != nil || len(levels) == 0 {

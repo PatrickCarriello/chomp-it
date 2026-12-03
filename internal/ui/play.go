@@ -22,6 +22,7 @@ var (
 	stylePlayer = styleBase.Foreground(tcell.ColorYellow).Bold(true)
 	styleArrow  = styleBase.Foreground(tcell.ColorTeal).Bold(true)
 	styleDouble = styleBase.Foreground(tcell.ColorFuchsia)
+	styleIce    = styleBase.Foreground(tcell.ColorWhite).Bold(true)
 )
 
 // Each teleport pair is drawn as its own letter in its own colour, so pairs
@@ -41,6 +42,7 @@ const (
 	// A double cell is a diamond until first crossed, then cracked.
 	glyphDouble  = "◇ "
 	glyphCracked = "░░"
+	glyphIce     = "≈ "
 )
 
 var glyphArrow = map[game.Dir]string{game.Up: "↑ ", game.Down: "↓ ", game.Left: "← ", game.Right: "→ "}
@@ -317,6 +319,8 @@ func (v *playView) cell(pos game.Pos) (string, tcell.Style) {
 		return glyphCracked, styleDouble
 	case tile == game.Double:
 		return glyphDouble, styleDouble
+	case tile == game.Ice:
+		return glyphIce, styleIce
 	}
 	if d, ok := tile.Arrow(); ok {
 		return glyphArrow[d], styleArrow

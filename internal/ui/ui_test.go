@@ -393,3 +393,18 @@ func TestDrawTeleports(t *testing.T) {
 	f.press(right)
 	f.see("▓▓▓▓██● · ")
 }
+
+func TestDrawIce(t *testing.T) {
+	load := func() (*level.Level, error) {
+		return level.Parse("i.txt", "id: i\ntarget_time: 9\nhint: hint.ice\n---\nS~~.\n....")
+	}
+	f := &fixture{t: t, clock: time.Unix(0, 0)}
+	app, err := NewLevelTester(load, save.Settings{Language: "en"}, func() time.Time { return f.clock })
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.app = app
+	f.see("On ice you slide", "● ≈ ≈ · ")
+	f.press(right)
+	f.see("▓▓▓▓▓▓● ")
+}

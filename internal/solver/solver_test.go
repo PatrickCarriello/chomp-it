@@ -100,18 +100,19 @@ func bruteCount(s *game.State) int {
 }
 
 // The pruning must never lose a solution: on many random small boards, with
-// walls, double cells, arrows and teleports, the pruned search must count exactly what
+// walls, double cells, arrows, teleports and ice, the pruned search must count exactly what
 // brute force counts.
 func TestPruningKeepsEverySolution(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 2))
-	solvedWithTeleports := 0
+	// Solvable boards seen with each element, to be sure the test covers it.
+	solvedWith := map[string]int{"a": 0, "~": 0}
 	for i := range 3000 {
 		w, h := 2+rng.IntN(4), 2+rng.IntN(3)
 		rows := make([]string, h)
 		for y := range rows {
 			var sb strings.Builder
 			for range w {
-				sb.WriteByte(".......#2><^v"[rng.IntN(13)])
+				sb.WriteByte(".......#2><^v~~~"[rng.IntN(16)])
 			}
 			rows[y] = sb.String()
 		}
@@ -139,14 +140,18 @@ func TestPruningKeepsEverySolution(t *testing.T) {
 		if err := Check(b); err != nil && want > 0 {
 			t.Fatalf("board %d:\n%s\nCheck rejected a solvable board: %v", i, grid, err)
 		}
-		if want > 0 && strings.Contains(grid, "a") {
-			solvedWithTeleports++
+		for c := range solvedWith {
+			if want > 0 && strings.Contains(grid, c) {
+				solvedWith[c]++
+			}
 		}
 	}
-	if solvedWithTeleports < 100 {
-		t.Errorf("only %d solvable boards with teleports: the test is too weak", solvedWithTeleports)
+	for c, n := range solvedWith {
+		if n < 100 {
+			t.Errorf("only %d solvable boards with %q: the test is too weak", n, c)
+		}
 	}
-	t.Logf("%d solvable boards with teleports", solvedWithTeleports)
+	t.Logf("solvable boards with each element: %v", solvedWith)
 }
 
 func TestMaxNodes(t *testing.T) {

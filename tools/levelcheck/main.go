@@ -107,17 +107,16 @@ func report(w io.Writer, lv *level.Level, opts solver.Options, show bool) bool {
 }
 
 // drawSolution prints the grid with the step at which each cell is first
-// crossed, then the steps of the second crossing of double cells. Both ends
-// of a teleport show the step that jumps through it.
+// crossed, then the steps of the second crossing of double cells. Every
+// cell crossed by one move (both ends of a teleport, a slide on ice) shows
+// that move's step.
 func drawSolution(b *game.Board, moves []game.Dir) string {
 	steps := map[game.Pos][]int{b.Start(): {1}}
 	st := game.NewState(b)
 	for i, d := range moves {
-		entered := st.Player().Add(d)
 		st.Move(d)
-		steps[entered] = append(steps[entered], i+2)
-		if st.Player() != entered {
-			steps[st.Player()] = append(steps[st.Player()], i+2)
+		for _, p := range st.Trail() {
+			steps[p] = append(steps[p], i+2)
 		}
 	}
 	var sb strings.Builder

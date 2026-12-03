@@ -3,7 +3,7 @@ package game
 import "testing"
 
 // board builds a Board from rows: '#' wall, '.' floor, 'S' start, ' ' void,
-// '2' double, '>' '<' '^' 'v' arrows, 'a' to 'd' teleports.
+// '2' double, '>' '<' '^' 'v' arrows, 'a' to 'd' teleports, '~' ice.
 func board(t *testing.T, rows ...string) *Board {
 	t.Helper()
 	var tiles [][]Tile
@@ -29,6 +29,8 @@ func board(t *testing.T, rows ...string) *Board {
 				row = append(row, ArrowUp)
 			case 'v':
 				row = append(row, ArrowDown)
+			case '~':
+				row = append(row, Ice)
 			case 'a', 'b', 'c', 'd':
 				row = append(row, TeleportA+Tile(c-'a'))
 			default:
@@ -334,5 +336,57 @@ func TestTeleportCanEndTheLevel(t *testing.T) {
 	move(t, s, Right)
 	if s.Status() != Won {
 		t.Errorf("Status = %v, want Won", s.Status())
+	}
+}
+
+func TestIceSlidesUntilBlocked(t *testing.T) {
+	s := NewState(board(t,
+		"S~~~#",
+		"..~..",
+	))
+	move(t, s, Right)
+	if s.Player() != (Pos{3, 0}) || s.Moves() != 1 || s.Remaining() != 5 {
+		t.Fatalf("after the slide: at %v, %d moves, %d left; want 3,0, 1 and 5", s.Player(), s.Moves(), s.Remaining())
+	}
+	if got := s.Trail(); len(got) != 3 || got[0] != (Pos{1, 0}) || got[2] != (Pos{3, 0}) {
+		t.Errorf("Trail = %v", got)
+	}
+	// Stopped on ice by the wall, the player can turn: down is free.
+	move(t, s, Down)
+	if s.Player() != (Pos{3, 1}) {
+		t.Errorf("at %v, want 3,1", s.Player())
+	}
+}
+
+func TestIceStopsOnTheFirstPlainCell(t *testing.T) {
+	s := NewState(board(t, "S~~..."))
+	move(t, s, Right)
+	if s.Player() != (Pos{3, 0}) {
+		t.Errorf("at %v, want 3,0 (the first cell after the ice)", s.Player())
+	}
+}
+
+func TestIceSlideStopsAtStoneAndIsUndoneWhole(t *testing.T) {
+	s := NewState(board(t,
+		"...",
+		"S~.",
+		"...",
+	))
+	move(t, s, Up, Right, Right, Down, Down, Left)
+	// From 1,2 back up into the ice at 1,1: the start above is stone.
+	move(t, s, Up)
+	if s.Player() != (Pos{1, 1}) {
+		t.Fatalf("at %v, want 1,1", s.Player())
+	}
+	if !s.Undo() || s.Player() != (Pos{1, 2}) || s.Left(Pos{1, 1}) != 1 {
+		t.Errorf("undo: at %v, ice left %d", s.Player(), s.Left(Pos{1, 1}))
+	}
+}
+
+func TestIceIntoTeleportStops(t *testing.T) {
+	s := NewState(board(t, "S~a.#a.."))
+	move(t, s, Right)
+	if s.Player() != (Pos{5, 0}) {
+		t.Errorf("at %v, want 5,0 (out of the teleport, not sliding on)", s.Player())
 	}
 }

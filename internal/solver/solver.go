@@ -3,7 +3,9 @@
 //
 // The search is a depth-first walk with pruning. The pruning rules ignore the
 // direction of arrows, which only removes moves, so they stay necessary
-// conditions; double cells and teleports are taken into account. They must be revisited
+// conditions; double cells and teleports are taken into account. Ice only
+// forces where a move ends: the cells crossed still form a walk from cell
+// to neighbouring cell, which is all the pruning relies on. They must be revisited
 // whenever a new kind of cell (teleports, ice...) is added to the game.
 package solver
 

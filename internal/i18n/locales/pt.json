@@ -65,5 +65,6 @@
 
   "hint.arrows": "Casas com seta só podem ser atravessadas no sentido da seta.",
   "hint.double": "Casas de diamante precisam ser atravessadas duas vezes.",
-  "hint.teleport": "Casas com letra são teleportes: entre em uma e saia na outra."
+  "hint.teleport": "Casas com letra são teleportes: entre em uma e saia na outra.",
+  "hint.ice": "No gelo você desliza até algo te parar."
 }

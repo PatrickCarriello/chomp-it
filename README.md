@@ -18,6 +18,7 @@ but plan your path: each cell turns to stone as soon as you leave it.
 | Key | Action |
 |---|---|
 | Arrows / `W A S D` | Move |
+| `Space` (or `F` / `Z`, see Options), then a direction | Use a power (e.g. jump); `Esc` cancels |
 | `U` / `Backspace` | Undo the last move (once per attempt) |
 | `R` | Restart the level |
 | `Esc` | Pause (hides the board and stops the clock) |
@@ -64,6 +65,7 @@ target_time: 15
 | `D` | door: cross it once, holding a key, which it uses up |
 | `o` | button: cross it once; it flips every gate (closed ones open, open ones close) |
 | `G` `g` | gate, closed or open at the start: cross it once, while it is open |
+| `j` | jump item: cross it once to get a jump (over the next cell, landing on the one after it) |
 | `~` | ice: cross it once; you keep sliding the same way until the next cell can't be entered or you reach a cell that isn't ice |
 | `#` | wall |
 | space | outside the board |
@@ -90,6 +92,7 @@ go run ./tools/levelgen -w 7 -h 6 -teleports 2 -fill 0.65 -n 3
 go run ./tools/levelgen -w 7 -h 6 -ice 6 -n 3
 go run ./tools/levelgen -w 7 -h 6 -keys 2 -n 3
 go run ./tools/levelgen -w 7 -h 6 -buttons 2 -gates 3 -n 3
+go run ./tools/levelgen -w 7 -h 6 -jumps 2 -n 3
 ```
 
 A lower `-fill` leaves more inner walls, which usually means fewer solutions

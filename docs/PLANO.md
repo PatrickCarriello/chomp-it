@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-04 (botão e grade, mundo 7).
+> Última revisão: 2026-12-04 (poder de pular, mundo 8).
 
 ## 1. Conceito
 
@@ -83,11 +83,13 @@ Cada elemento novo é apresentado com **cerca de 10 fases**:
 | 4 | Gelo ✅ | Ao entrar no gelo, o personagem continua deslizando na mesma direção, e cada casa deslizada conta como visitada. Para quando a próxima casa não pode ser atravessada (parede, pedra, seta contrária) ou ao chegar numa casa que não é gelo. O deslize inteiro é um movimento só (e um desfazer só) |
 | 5 | Chave e porta ✅ | Atravessar a chave a pega. A porta só pode ser atravessada com uma chave na mão, e **cada porta gasta uma chave** (várias portas pedem várias chaves). A tela mostra as chaves na mão |
 | 6 | Botão e grade ✅ | A grade começa fechada (`G`) ou aberta (`g`) e só pode ser atravessada aberta. Pisar num botão (`o`) **inverte todas as grades**: as fechadas abrem e as abertas fecham. O botão é atravessado uma vez, então cada botão inverte as grades uma vez só |
-| 7 | Poder: **pular** | Item que dá um uso de "saltar sobre 1 casa fechada" |
+| 7 | Poder: **pular** ✅ | O item (`↷`) dá um pulo. Com a tecla de ação e uma direção, o personagem pula a casa vizinha, seja ela qual for (pedra, parede, grade fechada...), desde que esteja dentro do tabuleiro, e cai na seguinte, que precisa poder ser atravessada normalmente. A casa pulada não é atravessada. O pulo conta como um movimento |
 | 8 | Poder: **quebrar pedra** | Item que dá um uso de "reabrir 1 pedra adjacente" |
 
-Os poderes (7 e 8) são **itens recolhidos na própria fase**, o que limita o uso. A ação é ativada pela
-tecla de ação seguida de uma direção.
+Os poderes (7 e 8) são **itens recolhidos na própria fase**, o que limita o uso. **Os usos acumulam:**
+cada item recolhido dá um uso, e a tela mostra quantos o jogador tem. A ação é ativada pela tecla de
+ação seguida de uma direção; `Esc` ou a própria tecla de ação cancela, e uma direção impossível
+mantém a mira.
 
 ### Backlog para versões futuras (ideias)
 - Casa que só pode ser a **última** visitada (saída).
@@ -207,7 +209,7 @@ target_time: 45
 `S` = início, `.` = casa, `#` = parede, espaço = fora do tabuleiro. Cada elemento novo ganha um
 caractere próprio: `> < ^ v` para as setas, `2` para a casa dupla, `a` a `d` para os teleportes (cada
 letra aparece em exatamente 2 casas, que formam o par), `~` para o gelo, `k` para a chave, `D` para
-a porta, `o` para o botão e `G`/`g` para a grade fechada/aberta.
+a porta, `o` para o botão, `G`/`g` para a grade fechada/aberta e `j` para o item de pulo.
 
 ### Dicas na tela
 Uma fase pode ter `hint: hint.<nome>` no cabeçalho. A dica é uma chave de tradução, exibida acima do
@@ -236,7 +238,9 @@ Com mais de 100 fases e +50 por versão, as ferramentas viram prioridade:
   onde ele vira porque a casa à frente é parede ou já foi gasta. Chaves e portas (`-keys N`) são
   postas no caminho numa ordem em que ele sempre chega a cada porta com uma chave na mão. Botões e
   grades (`-buttons N -gates M`): cada grade começa aberta ou fechada conforme o número de botões
-  que o caminho pisa antes dela, para que ele sempre a encontre aberta. As
+  que o caminho pisa antes dela, para que ele sempre a encontre aberta. Com `-jumps N`, o caminho pode
+  pular duas casas em linha reta (ao acaso ou quando fica preso), e um item de pulo é posto antes de
+  cada pulo; os rascunhos que **só** se resolvem pulando vêm primeiro. As
   setas são postas em trechos retos do caminho, apontando para onde ele segue. Os rascunhos saem
   ordenados do mais difícil para o mais fácil (menos soluções, mais bifurcações). Para as setas, ele
   mostra também quantas soluções haveria sem elas, o que indica o quanto as setas restringem.
@@ -305,4 +309,4 @@ Ubuntu importa os pacotes do Debian automaticamente para o *universe*.
 - [x] Casa dupla: **precisa** ser atravessada 2 vezes (mantido após o playtest).
 - [x] Playtest das 20 fases do protótipo: progressão aprovada. O tempo-alvo de ~2 s por casa fica
   folgado nas fases fáceis, mas está bom nas difíceis; **mantido**.
-- [ ] Poderes: o jogador pode acumular vários usos do mesmo poder?
+- [x] Poderes: **acumulam** (cada item dá um uso).

@@ -31,6 +31,9 @@
   "play.undo.available": "Desfazer: disponível",
   "play.undo.used": "Desfazer: usado",
   "play.keys": "Chaves na mão: %d",
+  "play.jumps": "Pulos: %d",
+  "play.hint_power": "Setas/WASD mover   %s poder   U desfazer   R reiniciar   Esc pausar",
+  "play.aim.jump": "Pular: escolha a direção   Esc cancela",
   "play.hint": "Setas/WASD mover   U desfazer   R reiniciar   Esc pausar",
   "play.stuck": "Sem saída!",
   "play.stuck.hint_undo": "U desfazer   R reiniciar   Esc pausar",
@@ -69,5 +72,6 @@
   "hint.teleport": "Casas com letra são teleportes: entre em uma e saia na outra.",
   "hint.ice": "No gelo você desliza até algo te parar.",
   "hint.keys": "Pegue uma chave para abrir uma porta. Cada porta gasta uma chave.",
-  "hint.buttons": "O botão abre as grades fechadas e fecha as abertas."
+  "hint.buttons": "O botão abre as grades fechadas e fecha as abertas.",
+  "hint.jump": "Pegue ↷ para ganhar um pulo: aperte a tecla de ação e depois uma direção."
 }

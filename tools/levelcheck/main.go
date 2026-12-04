@@ -107,16 +107,21 @@ func report(w io.Writer, lv *level.Level, opts solver.Options, show bool) bool {
 }
 
 // drawSolution prints the grid with the step at which each cell is first
-// crossed, then the steps of the second crossing of double cells. Every
+// crossed, then the steps of the second crossing of double cells and the
+// steps that use a power. Every
 // cell crossed by one move (both ends of a teleport, a slide on ice) shows
 // that move's step.
-func drawSolution(b *game.Board, moves []game.Dir) string {
+func drawSolution(b *game.Board, actions []game.Action) string {
 	steps := map[game.Pos][]int{b.Start(): {1}}
+	var powers []string
 	st := game.NewState(b)
-	for i, d := range moves {
-		st.Move(d)
+	for i, a := range actions {
+		st.Act(a)
 		for _, p := range st.Trail() {
 			steps[p] = append(steps[p], i+2)
+		}
+		if a.Power != game.Walk {
+			powers = append(powers, fmt.Sprintf("step %d: %v", i+2, a))
 		}
 	}
 	var sb strings.Builder
@@ -141,6 +146,9 @@ func drawSolution(b *game.Board, moves []game.Dir) string {
 	}
 	for _, d := range doubles {
 		sb.WriteString("    double " + d + "\n")
+	}
+	for _, p := range powers {
+		sb.WriteString("    " + p + "\n")
 	}
 	return sb.String()
 }

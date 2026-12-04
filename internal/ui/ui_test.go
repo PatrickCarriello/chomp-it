@@ -440,3 +440,26 @@ func TestDrawButtonsAndGates(t *testing.T) {
 	f.press(right, right)
 	f.see("▓▓▓▓● ╎ ")
 }
+
+func TestJumpWithTheActionKey(t *testing.T) {
+	load := func() (*level.Level, error) {
+		return level.Parse("j.txt", "id: j\ntarget_time: 9\nhint: hint.jump\n---\nSj#..\n#####")
+	}
+	f := &fixture{t: t, clock: time.Unix(0, 0)}
+	app, err := NewLevelTester(load, save.Settings{Language: "en", ActionKey: save.ActionF}, func() time.Time { return f.clock })
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.app = app
+	f.see("Jumps: 0", "F power", "● ↷ ██· · ")
+	f.press(right)
+	f.see("Jumps: 1")
+	f.press(char('f'))
+	f.see("Jump: pick a direction")
+	f.press(char('f')) // the action key again cancels
+	f.see("F power")
+	f.press(char('f'), left) // jumping left would leave the board: still aiming
+	f.see("Jump: pick a direction")
+	f.press(right)
+	f.see("Jumps: 0", "▓▓▓▓██● · ")
+}

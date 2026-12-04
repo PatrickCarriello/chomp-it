@@ -18,6 +18,7 @@ func TestDraftsAreSolvable(t *testing.T) {
 		{w: 6, h: 5, fill: 0.7, ice: 4},
 		{w: 6, h: 5, fill: 0.7, keys: 2},
 		{w: 6, h: 5, fill: 0.7, buttons: 2, gates: 3},
+		{w: 6, h: 5, fill: 0.7, jumps: 2, ice: 2},
 	} {
 		c.limit, c.maxNodes = 100, 100_000
 		drafts := generate(rand.New(rand.NewPCG(1, 0)), c, 200)
@@ -47,6 +48,9 @@ func TestDraftsAreSolvable(t *testing.T) {
 			}
 			if strings.Count(d.grid, "o") != c.buttons || strings.Count(d.grid, "g")+strings.Count(d.grid, "G") != c.gates {
 				t.Errorf("%+v: draft without %d buttons and %d gates:\n%s", c, c.buttons, c.gates, d.grid)
+			}
+			if strings.Count(d.grid, "j") != c.jumps {
+				t.Errorf("%+v: draft without %d jump items:\n%s", c, c.jumps, d.grid)
 			}
 			if c.doubles > 0 && !strings.Contains(d.grid, "2") {
 				t.Errorf("%+v: draft without double cells:\n%s", c, d.grid)

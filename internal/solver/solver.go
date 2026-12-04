@@ -10,8 +10,13 @@
 // cannot open the doors left, or once a gate left is closed with no
 // button left to open it. While a jump may still be used, a cell also
 // counts as linked to the cells two steps away in a straight line, and the
-// parity check is skipped (a jump keeps the colour). The pruning must be
-// revisited whenever a new kind of cell or power is added to the game.
+// parity check is skipped (a jump keeps the colour). While a break may
+// still be used, each break allows up to two more dead ends (a break gets
+// into or out of one through a stone), cells left may be reached by
+// breaking at most that many stones, and the parity check is skipped (a
+// break adds a crossing). The pruning
+// must be revisited whenever a new kind of cell or power is added to the
+// game.
 package solver
 
 import (
@@ -123,14 +128,18 @@ func (s *search) explore(st *game.State) (stop bool) {
 func viable(st *game.State) bool {
 	b := st.Board()
 	player := st.Player()
-	free := func(p game.Pos) bool { return st.Left(p) > 0 }
-	link := func(p game.Pos) bool { return p == player || free(p) }
+	// owed cells must still be crossed.
+	owed := func(p game.Pos) bool { return st.Left(p) > 0 }
+	link := func(p game.Pos) bool { return p == player || owed(p) }
 
-	keys, doors, buttons, shut, jumps := st.Keys(), 0, 0, 0, st.Powers(game.Jump)
-	for _, p := range cells(b, free) {
+	keys, doors, buttons, shut := st.Keys(), 0, 0, 0
+	jumps, breaks := st.Powers(game.Jump), st.Powers(game.Break)
+	for _, p := range cells(b, owed) {
 		switch b.At(p) {
 		case game.JumpItem:
 			jumps++
+		case game.BreakItem:
+			breaks++
 		case game.Key:
 			keys++
 		case game.Door:
@@ -149,25 +158,39 @@ func viable(st *game.State) bool {
 	g := graph{b, jumps > 0}
 
 	deadEnds := 0
-	for _, p := range cells(b, free) {
+	for _, p := range cells(b, owed) {
 		q, teleport := b.Partner(p)
 		if teleport && !before(p, q) {
 			continue // the pair was handled at its first end
 		}
 		n := g.links(p, link)
-		if len(n) == 0 {
-			return false
-		}
 		single := st.Left(p) == 1 || teleport
-		if single && len(n) == 1 && !canBounce(st, n[0]) {
-			if deadEnds++; deadEnds > 1 {
+		switch {
+		case len(n) == 0 && breaks == 0:
+			return false
+		case len(n) == 0, single && len(n) == 1 && !canBounce(st, n[0]):
+			// Only the last cell of the path, or one that a break gets
+			// into or out of (through a stone next to it). One break
+			// can serve two: out of one, onto a stone, into the other.
+			if deadEnds++; deadEnds > 1+2*breaks {
 				return false
 			}
 		}
 	}
-	// The player's own cell may still be free (a double); region leaves it out.
-	others := func(p game.Pos) bool { return p != player && free(p) }
-	return len(cells(b, g.region(player, free))) == len(cells(b, others))
+	// Every cell left must be reachable, breaking at most one stone per
+	// break. The player's own cell may still be owed (a double).
+	var reached func(game.Pos) bool
+	if breaks == 0 {
+		reached = g.region(player, owed)
+	} else {
+		reached = g.within(st, player, breaks)
+	}
+	for _, p := range cells(b, owed) {
+		if p != player && !reached(p) {
+			return false
+		}
+	}
+	return true
 }
 
 // graph tells which cells a move can link. With jumps, a cell is also
@@ -210,6 +233,44 @@ func (g graph) links(p game.Pos, ok func(game.Pos) bool) []game.Pos {
 		}
 	}
 	return out
+}
+
+// within returns a test for the cells reachable from start by breaking at
+// most breaks stones on the way: moving onto a cell still owed costs
+// nothing, onto a stone one break. Only an owed teleport leads on to its
+// partner.
+func (g graph) within(st *game.State, start game.Pos, breaks int) func(game.Pos) bool {
+	b := g.b
+	w := b.Width()
+	seen := make([]bool, w*b.Height())
+	seen[start.Y*w+start.X] = true
+	// Layer k holds the cells first reached with k breaks; each layer
+	// spreads over owed cells for free, and its stones start the next one.
+	layer := []game.Pos{start}
+	for k := 0; len(layer) > 0; k++ {
+		var stones []game.Pos
+		for stack := layer; len(stack) > 0; {
+			p := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			next := g.next(p, b.In)
+			if q, ok := b.Partner(p); ok && p != start && st.Left(p) > 0 {
+				next = append(next, q)
+			}
+			for _, q := range next {
+				switch i := q.Y*w + q.X; {
+				case seen[i]:
+				case st.Left(q) > 0:
+					seen[i] = true
+					stack = append(stack, q)
+				case st.Stone(q) && k < breaks:
+					seen[i] = true
+					stones = append(stones, q)
+				}
+			}
+		}
+		layer = stones
+	}
+	return func(p game.Pos) bool { return p != start && b.In(p) && seen[p.Y*w+p.X] }
 }
 
 // before orders cells row by row.
@@ -293,15 +354,17 @@ func Check(b *game.Board) error {
 	if b.Count(game.Button) == 0 && b.Count(game.GateClosed) > 0 {
 		return fmt.Errorf("closed gates but no button to open them")
 	}
-	if !g.jumps {
+	breaks := b.Count(game.BreakItem)
+	if !g.jumps && breaks == 0 {
 		if err := checkParity(b); err != nil {
 			return err
 		}
 	}
 
 	// A single cell whose only neighbour cannot be crossed twice must end
-	// the path, so there can be only one. So must a teleport pair with a
-	// single neighbour between its two ends.
+	// the path, so there can be only one, plus one per break (which can
+	// step back out onto the stone). So must a teleport pair with a single
+	// neighbour between its two ends.
 	deadEnd := func(p game.Pos) bool {
 		if !cell(p) || p == start || b.At(p).Passes() != 1 {
 			return false
@@ -313,7 +376,11 @@ func Check(b *game.Board) error {
 		n := g.links(p, cell)
 		return len(n) == 1 && b.At(n[0]).Passes() < 2
 	}
-	if deadEnds := cells(b, deadEnd); len(deadEnds) > 1 {
+	if deadEnds := cells(b, deadEnd); len(deadEnds) > 1+breaks {
+		if breaks > 0 {
+			return fmt.Errorf("%d dead ends (%s) but only %d breaks: the path can only finish in one, "+
+				"and leave each other one with a break", len(deadEnds), names(deadEnds), breaks)
+		}
 		return fmt.Errorf("more than one dead end (%s): the path can only finish in one", names(deadEnds))
 	}
 	return nil

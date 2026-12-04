@@ -32,8 +32,11 @@
   "play.undo.used": "Undo: used",
   "play.keys": "Keys held: %d",
   "play.jumps": "Jumps: %d",
+  "play.breaks": "Breaks: %d",
   "play.hint_power": "Arrows/WASD move   %s power   U undo   R restart   Esc pause",
-  "play.aim.jump": "Jump: pick a direction   Esc cancel",
+  "play.aim.jump": "Jump: pick a direction   %sEsc cancel",
+  "play.aim.break": "Break: pick a stone   %sEsc cancel",
+  "play.aim.switch": "%s other power   ",
   "play.hint": "Arrows/WASD move   U undo   R restart   Esc pause",
   "play.stuck": "No way out!",
   "play.stuck.hint_undo": "U undo   R restart   Esc pause",
@@ -73,5 +76,6 @@
   "hint.ice": "On ice you slide until something stops you.",
   "hint.keys": "Pick up a key to open a door. Each door uses up one key.",
   "hint.buttons": "A button opens the closed gates and closes the open ones.",
-  "hint.jump": "Pick up ↷ to get a jump: press the action key, then a direction."
+  "hint.jump": "Pick up ↷ to get a jump: press the action key, then a direction.",
+  "hint.break": "Pick up ╳ to step onto a stone: press the action key, then a direction."
 }

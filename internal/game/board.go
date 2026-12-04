@@ -53,6 +53,8 @@ const (
 	GateOpen
 	// JumpItem is crossed once; crossing it gives the player one jump.
 	JumpItem
+	// BreakItem is crossed once; crossing it gives the player one break.
+	BreakItem
 )
 
 // Teleports is the number of teleport pairs a board can have.

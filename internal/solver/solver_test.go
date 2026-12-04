@@ -66,9 +66,11 @@ func TestCheckExplains(t *testing.T) {
 		"dead ends": {"..S..", "more than one dead end (1,1 5,1)"},
 		// The pair a has one neighbour in all, so does 1,1: two dead ends.
 		"teleport dead end": {".S.a\n####\n#a##", "more than one dead end (1,1 4,1)"},
-		"keys":              {"SkDD", "2 doors but only 1 keys"},
-		"gates":             {"S.G", "closed gates but no button"},
-		"teleport cut off":  {"Sa#.\n####\n.a#.", "cut off from the start: 4,1 4,3"},
+		// A break leaves one dead end, but there are three.
+		"dead ends and a break": {"x.S..\n  .  ", "3 dead ends (1,1 5,1 3,2) but only 1 breaks"},
+		"keys":                  {"SkDD", "2 doors but only 1 keys"},
+		"gates":                 {"S.G", "closed gates but no button"},
+		"teleport cut off":      {"Sa#.\n####\n.a#.", "cut off from the start: 4,1 4,3"},
 	}
 	for name, c := range cases {
 		err := Check(board(t, c.grid))
@@ -105,14 +107,14 @@ func bruteCount(s *game.State) int {
 func TestPruningKeepsEverySolution(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 2))
 	// Solvable boards seen with each element, to be sure the test covers it.
-	solvedWith := map[string]int{"a": 0, "~": 0, "D": 0, "G": 0, "j": 0}
+	solvedWith := map[string]int{"a": 0, "~": 0, "D": 0, "G": 0, "j": 0, "x": 0}
 	for i := range 10000 {
 		w, h := 2+rng.IntN(4), 2+rng.IntN(3)
 		rows := make([]string, h)
 		for y := range rows {
 			var sb strings.Builder
 			for range w {
-				sb.WriteByte(".......#2><^v~~~kkDDooGgjj"[rng.IntN(26)])
+				sb.WriteByte(".......#2><^v~~~kkDDooGgjjxx"[rng.IntN(28)])
 			}
 			rows[y] = sb.String()
 		}
@@ -131,6 +133,11 @@ func TestPruningKeepsEverySolution(t *testing.T) {
 		}
 		set(sx, sy, "S")
 		grid := strings.Join(rows, "\n")
+		// Many power items make the count explode, and real levels have
+		// few: keep at most two.
+		for strings.Count(grid, "j")+strings.Count(grid, "x") > 2 {
+			grid = strings.Replace(grid, string("jx"[rng.IntN(2)]), ".", 1)
+		}
 		b := board(t, grid)
 
 		want := bruteCount(game.NewState(b))

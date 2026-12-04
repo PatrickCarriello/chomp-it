@@ -463,3 +463,30 @@ func TestJumpWithTheActionKey(t *testing.T) {
 	f.press(right)
 	f.see("Jumps: 0", "▓▓▓▓██● · ")
 }
+
+func TestBreakAndSwitchPowers(t *testing.T) {
+	load := func() (*level.Level, error) {
+		return level.Parse("x.txt", "id: x\ntarget_time: 9\nhint: hint.break\n---\nSjx.")
+	}
+	f := &fixture{t: t, clock: time.Unix(0, 0)}
+	app, err := NewLevelTester(load, save.Settings{Language: "en", ActionKey: save.ActionF}, func() time.Time { return f.clock })
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.app = app
+	f.see("Jumps: 0   Breaks: 0", "● ↷ ╳ · ")
+	f.press(right, right)
+	f.see("Jumps: 1   Breaks: 1")
+	f.press(char('f'))
+	f.see("Jump: pick a direction   F other power   Esc cancel")
+	f.press(char('f'))
+	f.see("Break: pick a stone   F other power   Esc cancel")
+	f.press(char('f')) // past the last power: cancelled
+	f.see("F power")
+	f.press(char('f'), char('f'), left)
+	f.see("Jumps: 1   Breaks: 0", "▓▓● ▓▓· ")
+	f.press(char('f'))
+	f.see("Jump: pick a direction   Esc cancel")
+	f.press(right)
+	f.see("Level complete")
+}

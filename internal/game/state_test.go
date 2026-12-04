@@ -45,6 +45,8 @@ func board(t *testing.T, rows ...string) *Board {
 				row = append(row, GateOpen)
 			case 'j':
 				row = append(row, JumpItem)
+			case 'x':
+				row = append(row, BreakItem)
 			case 'a', 'b', 'c', 'd':
 				row = append(row, TeleportA+Tile(c-'a'))
 			default:
@@ -526,6 +528,87 @@ func TestJumpOnlyWayOutIsNotStuck(t *testing.T) {
 		t.Errorf("Actions = %v", got)
 	}
 	s.Act(Action{Jump, Right})
+	if s.Status() != Won {
+		t.Errorf("Status = %v, want Won", s.Status())
+	}
+}
+
+func TestBreakStepsOntoAStone(t *testing.T) {
+	s := NewState(board(t, "xS."))
+	brk := Action{Break, Right}
+	move(t, s, Left) // pick the break up; the start is stone now
+	if s.Status() != Playing {
+		t.Fatalf("Status = %v, want Playing: the break is a way out", s.Status())
+	}
+	if got := s.Actions(); len(got) != 1 || got[0] != brk {
+		t.Fatalf("Actions = %v, want only %v", got, brk)
+	}
+	if !s.Act(brk) || s.Player() != (Pos{1, 0}) || s.Powers(Break) != 0 || s.Moves() != 2 ||
+		s.Remaining() != 1 || !s.Stone(Pos{1, 0}) {
+		t.Fatalf("after the break: at %v with %d breaks, %d moves, %d remaining",
+			s.Player(), s.Powers(Break), s.Moves(), s.Remaining())
+	}
+	if got := s.Trail(); len(got) != 1 || got[0] != (Pos{1, 0}) {
+		t.Errorf("Trail = %v", got)
+	}
+	move(t, s, Right)
+	if s.Status() != Won {
+		t.Errorf("Status = %v, want Won", s.Status())
+	}
+}
+
+func TestBreakRules(t *testing.T) {
+	s := NewState(board(t,
+		"#Sx.",
+		"..#.",
+	))
+	if s.CanAct(Action{Break, Left}) {
+		t.Error("broke without a break")
+	}
+	move(t, s, Right) // pick the break up
+	cases := map[Dir]string{Up: "off the board", Down: "a wall", Right: "a free cell"}
+	for d, why := range cases {
+		if s.CanAct(Action{Break, d}) {
+			t.Errorf("break %v allowed: %s", d, why)
+		}
+	}
+	if !s.CanAct(Action{Break, Left}) {
+		t.Error("break onto the stone start refused")
+	}
+}
+
+func TestABrokenStoneHasNoEffect(t *testing.T) {
+	s := NewState(board(t,
+		" . ",
+		"S>x",
+		"#..",
+	))
+	move(t, s, Right, Right, Down, Left)
+	if !s.Act(Action{Break, Up}) {
+		t.Fatal("break onto the stone arrow refused")
+	}
+	if !s.CanMove(Up) || s.CanMove(Right) {
+		t.Fatal("a broken arrow must be left any way, onto free cells only")
+	}
+	move(t, s, Up)
+	if s.Status() != Won {
+		t.Errorf("Status = %v, want Won", s.Status())
+	}
+}
+
+func TestABrokenItemGivesNothingAgain(t *testing.T) {
+	s := NewState(board(t,
+		"Sxx",
+		"  .",
+	))
+	move(t, s, Right, Right)
+	if !s.Act(Action{Break, Left}) || s.Powers(Break) != 1 {
+		t.Fatalf("after breaking onto a used item: %d breaks, want 1", s.Powers(Break))
+	}
+	if !s.Act(Action{Break, Right}) {
+		t.Fatal("second break refused")
+	}
+	move(t, s, Down)
 	if s.Status() != Won {
 		t.Errorf("Status = %v, want Won", s.Status())
 	}

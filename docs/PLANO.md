@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-04 (poder de pular, mundo 8).
+> Última revisão: 2026-12-04 (poder de quebrar pedra, mundo 9).
 
 ## 1. Conceito
 
@@ -84,12 +84,12 @@ Cada elemento novo é apresentado com **cerca de 10 fases**:
 | 5 | Chave e porta ✅ | Atravessar a chave a pega. A porta só pode ser atravessada com uma chave na mão, e **cada porta gasta uma chave** (várias portas pedem várias chaves). A tela mostra as chaves na mão |
 | 6 | Botão e grade ✅ | A grade começa fechada (`G`) ou aberta (`g`) e só pode ser atravessada aberta. Pisar num botão (`o`) **inverte todas as grades**: as fechadas abrem e as abertas fecham. O botão é atravessado uma vez, então cada botão inverte as grades uma vez só |
 | 7 | Poder: **pular** ✅ | O item (`↷`) dá um pulo. Com a tecla de ação e uma direção, o personagem pula a casa vizinha, seja ela qual for (pedra, parede, grade fechada...), desde que esteja dentro do tabuleiro, e cai na seguinte, que precisa poder ser atravessada normalmente. A casa pulada não é atravessada. O pulo conta como um movimento |
-| 8 | Poder: **quebrar pedra** | Item que dá um uso de "reabrir 1 pedra adjacente" |
+| 8 | Poder: **quebrar pedra** ✅ | O item (`╳`) dá uma quebra. Com a tecla de ação e uma direção, o personagem quebra a pedra vizinha e pisa nela: a casa é atravessada mais uma vez, sem efeito nenhum (uma chave, botão ou item já usado não age de novo, uma seta não manda na saída) e continua pedra. Só pedras (casas já usadas) podem ser quebradas, não paredes. A quebra conta como um movimento |
 
 Os poderes (7 e 8) são **itens recolhidos na própria fase**, o que limita o uso. **Os usos acumulam:**
 cada item recolhido dá um uso, e a tela mostra quantos o jogador tem. A ação é ativada pela tecla de
-ação seguida de uma direção; `Esc` ou a própria tecla de ação cancela, e uma direção impossível
-mantém a mira.
+ação seguida de uma direção; `Esc` cancela, e uma direção impossível mantém a mira. Com os dois
+poderes na mão, apertar a tecla de ação de novo troca de poder (pular → quebrar → cancela).
 
 ### Backlog para versões futuras (ideias)
 - Casa que só pode ser a **última** visitada (saída).

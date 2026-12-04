@@ -21,6 +21,9 @@ const (
 	// Jump goes over the next cell, whatever it is (but not off the
 	// board), and lands on the one after it.
 	Jump
+	// Break steps onto a neighbouring stone, crossing it once more. A
+	// broken stone stays stone: it has no effect and is left any way.
+	Break
 	powerKinds
 )
 
@@ -32,8 +35,11 @@ type Action struct {
 }
 
 func (a Action) String() string {
-	if a.Power == Jump {
+	switch a.Power {
+	case Jump:
 		return "jump " + a.Dir.String()
+	case Break:
+		return "break " + a.Dir.String()
 	}
 	return a.Dir.String()
 }
@@ -54,6 +60,8 @@ type snapshot struct {
 	// flipped is true when the gates are the other way round from the
 	// start (an odd number of buttons pressed).
 	flipped bool
+	// onStone is true while the player stands on a stone it broke.
+	onStone bool
 	// trail lists the cells crossed by the last move, in order.
 	trail []Pos
 }
@@ -148,6 +156,8 @@ func (s *State) allowed(a Action) bool {
 		over := s.cur.player.Add(a.Dir)
 		return s.cur.powers[Jump] > 0 && s.canLeave(a.Dir) && s.board.At(over) != Void &&
 			s.canEnter(over.Add(a.Dir), a.Dir)
+	case Break:
+		return s.cur.powers[Break] > 0 && s.canLeave(a.Dir) && s.Stone(s.cur.player.Add(a.Dir))
 	}
 	return false
 }
@@ -181,8 +191,9 @@ func (s *State) allowedActions() []Action {
 // teleport moves the player on to the other end of the pair, which is
 // crossed too. On ice the player keeps sliding in the same direction,
 // crossing each cell, until the next cell cannot be entered or the player
-// reaches a cell that is not ice; the whole slide is one move. It returns
-// false, changing nothing, if a is not legal.
+// reaches a cell that is not ice; the whole slide is one move. A break uses
+// up one break and steps onto a neighbouring stone, which does nothing else.
+// It returns false, changing nothing, if a is not legal.
 func (s *State) Act(a Action) bool {
 	if !s.CanAct(a) {
 		return false
@@ -190,15 +201,26 @@ func (s *State) Act(a Action) bool {
 	prev := s.cur.clone()
 	s.prev = &prev
 	s.cur.trail = nil
+	s.cur.onStone = false
 	d := a.Dir
-	if a.Power == Jump {
+	switch a.Power {
+	case Break:
+		// A stone is not entered as a cell: it owes nothing and does
+		// nothing.
+		s.cur.powers[Break]--
+		s.cur.player = s.cur.player.Add(d)
+		s.cur.trail = append(s.cur.trail, s.cur.player)
+		s.cur.onStone = true
+	case Jump:
 		s.cur.powers[Jump]--
 		s.cur.player = s.cur.player.Add(d)
-	}
-	for {
-		s.step(d)
-		if s.board.At(s.cur.player) != Ice || !s.legal(d) {
-			break
+		fallthrough
+	default:
+		for {
+			s.step(d)
+			if s.board.At(s.cur.player) != Ice || !s.legal(d) {
+				break
+			}
 		}
 	}
 	s.cur.moves++
@@ -227,6 +249,12 @@ func (s *State) Open(p Pos) bool {
 		return s.cur.flipped
 	}
 	return false
+}
+
+// Stone reports whether p is a cell that has been crossed as many times as
+// it requires.
+func (s *State) Stone(p Pos) bool {
+	return s.board.At(p).Passes() > 0 && s.Left(p) == 0
 }
 
 // Keys returns how many keys the player holds.
@@ -271,8 +299,11 @@ func (s *State) legal(d Dir) bool {
 }
 
 // canLeave reports whether the player may leave its cell going d: an arrow
-// is left only in its direction.
+// is left only in its direction, a broken stone any way.
 func (s *State) canLeave(d Dir) bool {
+	if s.cur.onStone {
+		return true
+	}
 	a, ok := s.board.At(s.cur.player).Arrow()
 	return !ok || a == d
 }
@@ -306,6 +337,8 @@ func (s *State) enter(p Pos) {
 		s.cur.flipped = !s.cur.flipped
 	case JumpItem:
 		s.cur.powers[Jump]++
+	case BreakItem:
+		s.cur.powers[Break]++
 	}
 	s.cur.left[p.Y*s.board.w+p.X]--
 	s.cur.remaining--

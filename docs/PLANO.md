@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-04 (poder de quebrar pedra, mundo 9).
+> Última revisão: 2026-12-04 (mundo 10: as 100 fases da v1.0 estão prontas).
 
 ## 1. Conceito
 
@@ -119,7 +119,7 @@ Distribuição proposta para a v1.0, em 10 "mundos" de 10 fases:
 | 7 | 61–70 | Botões / alavancas |
 | 8 | 71–80 | Poder: pular |
 | 9 | 81–90 | Poder: quebrar pedra |
-| 10 | 91–100 | Desafios finais combinando tudo |
+| 10 | 91–100 | Desafios finais combinando tudo (cada fase junta 3 ou mais elementos; 1 a 10 soluções) |
 
 **O mapa de fases é agrupado por mundo**, para não virar uma lista enorme quando o jogo passar de
 150 fases.

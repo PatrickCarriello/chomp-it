@@ -18,26 +18,40 @@ import (
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
-func main() {
-	showVersion := flag.Bool("version", false, "print the version and exit")
-	playFile := flag.String("play", "", "play a single level `file` (for level designers): "+
-		"R re-reads it from disk, nothing is saved")
-	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(),
-			"Usage: chomp-it [options]\n\n"+
-				"Cross every cell of the board. Each cell turns to stone once you leave it.\n\n"+
-				"Options:\n")
-		flag.PrintDefaults()
-	}
-	flag.Parse()
+// options are the command-line options. Each one must be documented in the
+// man page, docs/chomp-it.6.
+type options struct {
+	version bool
+	play    string
+}
 
-	if *showVersion {
+func newFlags(o *options) *flag.FlagSet {
+	fs := flag.NewFlagSet("chomp-it", flag.ExitOnError)
+	fs.BoolVar(&o.version, "version", false, "print the version and exit")
+	fs.StringVar(&o.play, "play", "", "play a single level `file` (for level designers): "+
+		"R re-reads it from disk, nothing is saved")
+	fs.Usage = func() {
+		fmt.Fprintf(fs.Output(),
+			"Usage: chomp-it [options]\n\n"+
+				"Cross every cell of the board. Each cell turns to stone once you leave it.\n"+
+				"See chomp-it(6) for the rules and controls.\n\n"+
+				"Options:\n")
+		fs.PrintDefaults()
+	}
+	return fs
+}
+
+func main() {
+	var o options
+	_ = newFlags(&o).Parse(os.Args[1:]) // ExitOnError: never returns an error
+
+	if o.version {
 		fmt.Println("chomp-it", version)
 		return
 	}
 	run := runGame
-	if *playFile != "" {
-		run = func() error { return playLevel(*playFile) }
+	if o.play != "" {
+		run = func() error { return playLevel(o.play) }
 	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "chomp-it:", err)

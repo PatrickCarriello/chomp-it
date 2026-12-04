@@ -1,0 +1,174 @@
+.\" Man page for chomp-it. Preview with: man ./docs/chomp-it.6
+.TH CHOMP-IT 6 2026-12-04 "chomp-it" "Games"
+.SH NAME
+chomp-it \- turn-based puzzle game: cross every cell before it turns to stone
+.SH SYNOPSIS
+.B chomp-it
+.RB [ \-\-play
+.IR file ]
+.RB [ \-\-version ]
+.RB [ \-\-help ]
+.SH DESCRIPTION
+.B chomp-it
+is a puzzle game played in the terminal.
+On each board you must cross
+.I every
+cell, but each cell turns to stone as soon as you leave it,
+so the path has to be planned.
+There is no enemy and no time limit: each move is yours to think over,
+and the clock only adds a bonus to the score.
+.PP
+The game has 100 levels in 10 worlds.
+Each world brings a new kind of cell or power, introduced by a few easy
+levels before harder ones mix it with the earlier ones.
+Levels are unlocked in order; finished levels can be replayed from the
+level map to improve the score.
+.PP
+The texts are in English, Chinese (simplified), Hindi, Spanish, French,
+German, Bengali, Portuguese, Russian and Japanese.
+.PP
+The terminal must be at least 80 columns by 26 rows for the largest
+levels; the game asks for more room when it does not fit.
+.SH OPTIONS
+Options may be given with one dash or two.
+.TP
+.BI \-\-play " file"
+Play a single level file, for level designers.
+.B R
+re-reads the file from disk, so a level can be edited and retried at once.
+Progress is not saved, and leaving the level quits.
+The format of level files is described in the
+.I README.md
+of the source code.
+.TP
+.B \-\-version
+Print the version and exit.
+.TP
+.BR \-\-help ", " \-h
+Print a short usage message and exit.
+.SH CONTROLS
+.TP
+.BR "Arrow keys" ", " "W A S D"
+Move one cell.
+.TP
+.BR Space " (or " F " or " Z ", see Options), then a direction"
+Use a power picked up in the level: jump or break.
+Pressing the action key again switches to the other power held,
+then cancels;
+.B Esc
+also cancels.
+.TP
+.BR U ", " Backspace
+Undo the last move.
+There is a single undo per attempt; using it lowers the score.
+.TP
+.B R
+Restart the level.
+.TP
+.B Esc
+Pause.
+The board is hidden and the clock stops while paused.
+The pause menu also leads to the help, the level map and the main menu.
+.TP
+.B Enter
+Go to the next level, after winning.
+.TP
+.B Ctrl+C
+Quit at once.
+.PP
+The menus are used with the arrow keys, Enter and Esc.
+.SH CELLS
+.B Help
+in the main menu or in the pause menu shows each kind of cell met so far,
+drawn as on the board.
+.TP
+.B Cell
+Cross it once.
+Once left, it is stone and cannot be entered again.
+.TP
+.B Double cell
+Cross it twice; it cracks the first time.
+.TP
+.B Arrow
+Cross it only in the direction it points.
+.TP
+.B Teleport
+Letters come in pairs: stepping on one takes you out of the other.
+Both cells are crossed by that one move.
+.TP
+.B Ice
+You keep sliding the same way until something stops you.
+Every cell slid over is crossed.
+.TP
+.BR Key " and " Door
+Crossing a key picks it up; crossing a door uses up a key, so a door can
+only be crossed while holding one.
+.TP
+.BR Button " and " Gate
+A gate can only be crossed while open.
+Crossing a button flips every gate: closed ones open, open ones close.
+.TP
+.B Jump
+The item gives one jump: over the next cell, whatever it is, onto the one
+after it.
+.TP
+.B Break
+The item gives one break: step onto a neighbouring stone.
+It stays stone, and does nothing else.
+.PP
+Powers add up: each item picked up gives one more use.
+.SH SCORING
+Each level is worth 10 points per cell.
+Winning without the undo adds half of that, and winning before the
+level's target time adds up to another half, shrinking as the time runs
+out.
+The level map shows the best score and times of each level, and the
+total.
+.SH ENVIRONMENT
+.TP
+.BR LC_ALL ", " LC_MESSAGES ", " LANG
+Choose the language, as for other programs (the first of them that is
+set wins).
+On Windows, where they are usually unset, the display language is used.
+A language chosen in Options overrides them.
+.SH FILES
+.TP
+.I $XDG_CONFIG_HOME/chomp-it/save.json
+Progress and settings, on Linux and other Unix systems
+.RI ( ~/.config/chomp-it/save.json
+when
+.B XDG_CONFIG_HOME
+is unset).
+On macOS the file is
+.IR "~/Library/Application Support/chomp-it/save.json" ,
+on Windows
+.IR %AppData%\echomp-it\esave.json .
+.IP
+If the file cannot be read, it is renamed with a
+.I .corrupt
+suffix, the game starts over, and a warning is printed when the game
+ends.
+.SH EXIT STATUS
+.B chomp-it
+exits with 0 when the player quits, and with 1 on an error (for example a
+level file given to
+.B \-\-play
+that cannot be read, or a terminal that cannot be used).
+.SH EXAMPLES
+.TP
+.B chomp-it
+Start the game.
+.TP
+.B LANG=ja chomp-it
+Start in Japanese, unless another language was chosen in Options.
+.TP
+.B chomp-it \-\-play my-level.txt
+Try out a level being designed.
+.SH SEE ALSO
+The source code, level format and level design tools are at
+.UR https://github.com/PatrickCarriello/chomp-it
+.UE .
+.SH AUTHOR
+Patrick Carriello Alves.
+.SH LICENSE
+MIT.

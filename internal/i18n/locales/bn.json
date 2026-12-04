@@ -66,8 +66,12 @@
   "options.title": "সেটিংস",
   "options.language": "ভাষা",
   "options.action_key": "অ্যাকশন কী",
+  "options.theme": "রং",
   "options.back": "ফিরে যাও",
   "options.hint": "↑↓ বাছাই   ←→ বদলাও   Esc ফেরো",
+  "theme.dark": "গাঢ় পটভূমি",
+  "theme.light": "হালকা পটভূমি",
+  "theme.mono": "রং ছাড়া",
   "key.space": "স্পেস",
 
   "error.terminal_small": "টার্মিনাল %dx%d পর্যন্ত বড় করো (এখন %dx%d)",

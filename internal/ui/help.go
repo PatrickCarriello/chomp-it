@@ -16,25 +16,28 @@ type legendEntry struct {
 	tiles  []game.Tile
 }
 
-var legend = []legendEntry{
-	{[]string{glyphPlayer}, []tcell.Style{stylePlayer}, "legend.player", nil},
-	{[]string{glyphFloor}, []tcell.Style{styleFloor}, "legend.floor", nil},
-	{[]string{glyphStone}, []tcell.Style{styleStone}, "legend.stone", nil},
-	{[]string{glyphWall}, []tcell.Style{styleWall}, "legend.wall", nil},
-	{[]string{glyphDouble, glyphCracked}, []tcell.Style{styleDouble, styleDouble}, "legend.double",
-		[]game.Tile{game.Double}},
-	{[]string{glyphArrow[game.Right], glyphArrow[game.Up]}, []tcell.Style{styleArrow, styleArrow}, "legend.arrow",
-		[]game.Tile{game.ArrowUp, game.ArrowDown, game.ArrowLeft, game.ArrowRight}},
-	{[]string{"A ", "A "}, []tcell.Style{styleTeleport[0], styleTeleport[0]}, "legend.teleport",
-		[]game.Tile{game.TeleportA, game.TeleportB, game.TeleportC, game.TeleportD}},
-	{[]string{glyphIce}, []tcell.Style{styleIce}, "legend.ice", []game.Tile{game.Ice}},
-	{[]string{glyphKey}, []tcell.Style{styleKey}, "legend.key", []game.Tile{game.Key}},
-	{[]string{glyphDoor}, []tcell.Style{styleKey}, "legend.door", []game.Tile{game.Door}},
-	{[]string{glyphButton}, []tcell.Style{styleGate}, "legend.button", []game.Tile{game.Button}},
-	{[]string{glyphShut, glyphOpen}, []tcell.Style{styleGate, styleGate}, "legend.gate",
-		[]game.Tile{game.GateClosed, game.GateOpen}},
-	{[]string{glyphJump}, []tcell.Style{stylePower}, "legend.jump", []game.Tile{game.JumpItem}},
-	{[]string{glyphBreak}, []tcell.Style{stylePower}, "legend.break", []game.Tile{game.BreakItem}},
+// legend is built when shown, with the styles of the current theme.
+func legend() []legendEntry {
+	return []legendEntry{
+		{[]string{glyphPlayer}, []tcell.Style{stylePlayer}, "legend.player", nil},
+		{[]string{glyphFloor}, []tcell.Style{styleFloor}, "legend.floor", nil},
+		{[]string{glyphStone}, []tcell.Style{styleStone}, "legend.stone", nil},
+		{[]string{glyphWall}, []tcell.Style{styleWall}, "legend.wall", nil},
+		{[]string{glyphDouble, glyphCracked}, []tcell.Style{styleDouble, styleDouble}, "legend.double",
+			[]game.Tile{game.Double}},
+		{[]string{glyphArrow[game.Right], glyphArrow[game.Up]}, []tcell.Style{styleArrow, styleArrow}, "legend.arrow",
+			[]game.Tile{game.ArrowUp, game.ArrowDown, game.ArrowLeft, game.ArrowRight}},
+		{[]string{"A ", "A "}, []tcell.Style{styleTeleport[0], styleTeleport[0]}, "legend.teleport",
+			[]game.Tile{game.TeleportA, game.TeleportB, game.TeleportC, game.TeleportD}},
+		{[]string{glyphIce}, []tcell.Style{styleIce}, "legend.ice", []game.Tile{game.Ice}},
+		{[]string{glyphKey}, []tcell.Style{styleKey}, "legend.key", []game.Tile{game.Key}},
+		{[]string{glyphDoor}, []tcell.Style{styleKey}, "legend.door", []game.Tile{game.Door}},
+		{[]string{glyphButton}, []tcell.Style{styleGate}, "legend.button", []game.Tile{game.Button}},
+		{[]string{glyphShut, glyphOpen}, []tcell.Style{styleGate, styleGate}, "legend.gate",
+			[]game.Tile{game.GateClosed, game.GateOpen}},
+		{[]string{glyphJump}, []tcell.Style{stylePower}, "legend.jump", []game.Tile{game.JumpItem}},
+		{[]string{glyphBreak}, []tcell.Style{stylePower}, "legend.break", []game.Tile{game.BreakItem}},
+	}
 }
 
 // legendGlyphWidth is the room for the glyphs of a row: two cells and a gap.
@@ -51,7 +54,7 @@ type help struct {
 
 func newHelp(a *App, back func()) *help {
 	v := &help{app: a, back: back}
-	for _, e := range legend {
+	for _, e := range legend() {
 		if len(e.tiles) == 0 || a.met(e.tiles) {
 			v.entries = append(v.entries, e)
 		} else {

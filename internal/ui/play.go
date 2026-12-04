@@ -15,30 +15,6 @@ import (
 // Each board cell is drawn two columns wide so it looks roughly square.
 const cellWidth = 2
 
-var (
-	styleWall   = styleBase.Foreground(tcell.ColorBlue)
-	styleFloor  = styleBase.Foreground(tcell.ColorSilver)
-	styleStone  = styleBase.Foreground(tcell.ColorGray)
-	stylePlayer = styleBase.Foreground(tcell.ColorYellow).Bold(true)
-	styleArrow  = styleBase.Foreground(tcell.ColorTeal).Bold(true)
-	styleDouble = styleBase.Foreground(tcell.ColorFuchsia)
-	styleIce    = styleBase.Foreground(tcell.ColorWhite).Bold(true)
-	// Keys and doors share a colour, so they read as going together.
-	styleKey = styleBase.Foreground(tcell.ColorOlive).Bold(true)
-	// So do buttons and gates.
-	styleGate  = styleBase.Foreground(tcell.ColorOrange).Bold(true)
-	stylePower = styleBase.Foreground(tcell.ColorLime).Bold(true)
-)
-
-// Each teleport pair is drawn as its own letter in its own colour, so pairs
-// can be told apart without relying on colour alone.
-var styleTeleport = [game.Teleports]tcell.Style{
-	styleBase.Foreground(tcell.ColorGreen).Bold(true),
-	styleBase.Foreground(tcell.ColorAqua).Bold(true),
-	styleBase.Foreground(tcell.ColorRed).Bold(true),
-	styleBase.Foreground(tcell.ColorPurple).Bold(true),
-}
-
 const (
 	glyphWall   = "██"
 	glyphFloor  = "· "

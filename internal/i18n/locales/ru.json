@@ -66,8 +66,12 @@
   "options.title": "Настройки",
   "options.language": "Язык",
   "options.action_key": "Клавиша действия",
+  "options.theme": "Цвета",
   "options.back": "Назад",
   "options.hint": "↑↓ выбор   ←→ изменить   Esc назад",
+  "theme.dark": "Тёмный фон",
+  "theme.light": "Светлый фон",
+  "theme.mono": "Без цвета",
   "key.space": "Пробел",
 
   "error.terminal_small": "Увеличь терминал до %dx%d (сейчас %dx%d)",

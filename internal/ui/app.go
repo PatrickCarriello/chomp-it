@@ -40,6 +40,8 @@ type App struct {
 	view       view
 	quit       bool
 	saveFailed bool
+	// colors is the number of colours of the terminal, 0 until known.
+	colors int
 
 	// reload is set when testing a single level file (--play): the level is
 	// re-read from disk on every restart, and leaving the level quits.
@@ -54,6 +56,7 @@ func NewApp(levels []*level.Level, progress *save.Progress, saver Saver, now fun
 		a.ids = append(a.ids, lv.ID)
 	}
 	a.applyLanguage()
+	a.applyTheme()
 	a.view = newMainMenu(a)
 	return a
 }
@@ -92,6 +95,8 @@ func RunApp(a *App) error {
 		return err
 	}
 	defer screen.Fini()
+	a.colors = screen.Colors()
+	a.applyTheme()
 
 	// Redraw a few times a second so the play clock keeps moving.
 	done := make(chan struct{})
@@ -181,6 +186,8 @@ func (a *App) applyLanguage() {
 	a.tr = i18n.New(lang)
 }
 
+func (a *App) applyTheme() { setTheme(a.progress.Settings.Theme, a.colors) }
+
 // play starts level i.
 func (a *App) play(i int) { a.show(newPlayView(a, i)) }
 
@@ -201,17 +208,6 @@ func (c *canvas) center(y int, s string, st tcell.Style) {
 
 // width is the number of terminal columns s takes.
 func width(s string) int { return uniseg.StringWidth(s) }
-
-var (
-	styleBase     = tcell.StyleDefault
-	styleTitle    = styleBase.Bold(true)
-	styleHint     = styleBase.Foreground(tcell.ColorGray)
-	styleSelected = styleBase.Reverse(true)
-	styleDisabled = styleBase.Foreground(tcell.ColorGray).Dim(true)
-	styleGood     = styleBase.Foreground(tcell.ColorGreen).Bold(true)
-	styleBad      = styleBase.Foreground(tcell.ColorRed).Bold(true)
-	styleAccent   = styleBase.Foreground(tcell.ColorYellow)
-)
 
 // Key helpers shared by the views.
 

@@ -69,7 +69,7 @@ func TestScreensFit(t *testing.T) {
 		app := NewApp(lvs, p, f, func() time.Time { return f.clock })
 		views := []view{newMainMenu(app), newLevelMap(app), &options{app: app},
 			newConfirm(app, "confirm.new_game", nil, nil),
-			&help{app: app, entries: legend, more: true}} // every element met
+			&help{app: app, entries: legend(), more: true}} // every element met
 		for i := range lvs {
 			views = append(views, newPlayView(app, i))
 		}

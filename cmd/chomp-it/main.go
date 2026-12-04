@@ -3,10 +3,13 @@
 package main
 
 import (
+	"bufio"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/PatrickCarriello/chomp-it/internal/level"
@@ -23,6 +26,7 @@ var version = "dev"
 type options struct {
 	version bool
 	play    string
+	reset   bool
 }
 
 func newFlags(o *options) *flag.FlagSet {
@@ -30,6 +34,8 @@ func newFlags(o *options) *flag.FlagSet {
 	fs.BoolVar(&o.version, "version", false, "print the version and exit")
 	fs.StringVar(&o.play, "play", "", "play a single level `file` (for level designers): "+
 		"R re-reads it from disk, nothing is saved")
+	fs.BoolVar(&o.reset, "reset-progress", false,
+		"erase the scores and times of every level, after asking (settings are kept)")
 	fs.Usage = func() {
 		fmt.Fprintf(fs.Output(),
 			"Usage: chomp-it [options]\n\n"+
@@ -50,7 +56,16 @@ func main() {
 		return
 	}
 	run := runGame
-	if o.play != "" {
+	switch {
+	case o.reset:
+		run = func() error {
+			store, err := save.DefaultStore()
+			if err != nil {
+				return fmt.Errorf("finding the save directory: %w", err)
+			}
+			return resetProgress(store, os.Stdin, os.Stdout)
+		}
+	case o.play != "":
 		run = func() error { return playLevel(o.play) }
 	}
 	if err := run(); err != nil {
@@ -104,4 +119,32 @@ func playLevel(path string) error {
 		return err
 	}
 	return ui.RunApp(app)
+}
+
+// resetProgress runs --reset-progress: once the player answers yes on in, it
+// erases the record of every level and keeps the settings.
+func resetProgress(store *save.Store, in io.Reader, out io.Writer) error {
+	p, err := store.Read()
+	if err != nil {
+		return fmt.Errorf("reading %s: %w", store.Path(), err)
+	}
+	if len(p.Levels) == 0 {
+		fmt.Fprintln(out, "There is no progress to erase.")
+		return nil
+	}
+	fmt.Fprintf(out, "Erase the scores and times of every level in %s?\n"+
+		"Settings are kept. This cannot be undone. [y/N] ", store.Path())
+	answer, _ := bufio.NewReader(in).ReadString('\n')
+	switch strings.ToLower(strings.TrimSpace(answer)) {
+	case "y", "yes":
+	default:
+		fmt.Fprintln(out, "Nothing was erased.")
+		return nil
+	}
+	p.ResetLevels()
+	if err := store.Save(p); err != nil {
+		return fmt.Errorf("saving %s: %w", store.Path(), err)
+	}
+	fmt.Fprintln(out, "Progress erased.")
+	return nil
 }

@@ -68,5 +68,6 @@
   "hint.double": "Diamond cells must be crossed twice.",
   "hint.teleport": "Letter cells are teleports: step on one to come out at the other.",
   "hint.ice": "On ice you slide until something stops you.",
-  "hint.keys": "Pick up a key to open a door. Each door uses up one key."
+  "hint.keys": "Pick up a key to open a door. Each door uses up one key.",
+  "hint.buttons": "A button opens the closed gates and closes the open ones."
 }

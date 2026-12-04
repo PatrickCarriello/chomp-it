@@ -7,7 +7,8 @@
 // forces where a move ends: the cells crossed still form a walk from cell
 // to neighbouring cell, which is all the pruning relies on. Doors only
 // remove moves; a state is dropped once the keys held and left to pick up
-// cannot open the doors left. They must be revisited
+// cannot open the doors left, or once a gate left is closed with no
+// button left to open it. They must be revisited
 // whenever a new kind of cell (teleports, ice...) is added to the game.
 package solver
 
@@ -126,16 +127,22 @@ func viable(st *game.State) bool {
 	free := func(p game.Pos) bool { return st.Left(p) > 0 }
 	link := func(p game.Pos) bool { return p == player || free(p) }
 
-	keys, doors := st.Keys(), 0
+	keys, doors, buttons, shut := st.Keys(), 0, 0, 0
 	for _, p := range cells(b, free) {
 		switch b.At(p) {
 		case game.Key:
 			keys++
 		case game.Door:
 			doors++
+		case game.Button:
+			buttons++
+		case game.GateOpen, game.GateClosed:
+			if !st.Open(p) {
+				shut++
+			}
 		}
 	}
-	if keys < doors {
+	if keys < doors || buttons == 0 && shut > 0 {
 		return false
 	}
 
@@ -256,6 +263,9 @@ func Check(b *game.Board) error {
 
 	if keys, doors := b.Count(game.Key), b.Count(game.Door); keys < doors {
 		return fmt.Errorf("%d doors but only %d keys: each door uses up a key", doors, keys)
+	}
+	if b.Count(game.Button) == 0 && b.Count(game.GateClosed) > 0 {
+		return fmt.Errorf("closed gates but no button to open them")
 	}
 	if err := checkParity(b); err != nil {
 		return err

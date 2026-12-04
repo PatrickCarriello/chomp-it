@@ -23,6 +23,9 @@ type snapshot struct {
 	status    Status
 	// keys is how many keys the player holds.
 	keys int
+	// flipped is true when the gates are the other way round from the
+	// start (an odd number of buttons pressed).
+	flipped bool
 	// trail lists the cells crossed by the last move, in order.
 	trail []Pos
 }
@@ -134,6 +137,18 @@ func (s *State) step(d Dir) {
 	}
 }
 
+// Open reports whether the gate at p is open right now; false for any
+// other cell.
+func (s *State) Open(p Pos) bool {
+	switch s.board.At(p) {
+	case GateOpen:
+		return !s.cur.flipped
+	case GateClosed:
+		return s.cur.flipped
+	}
+	return false
+}
+
 // Keys returns how many keys the player holds.
 func (s *State) Keys() int { return s.cur.keys }
 
@@ -180,8 +195,15 @@ func (s *State) legal(d Dir) bool {
 	if a, ok := s.board.At(to).Arrow(); ok && a != d {
 		return false // an arrow is entered only in its direction
 	}
-	if s.board.At(to) == Door && s.cur.keys == 0 {
-		return false
+	switch s.board.At(to) {
+	case Door:
+		if s.cur.keys == 0 {
+			return false
+		}
+	case GateOpen, GateClosed:
+		if !s.Open(to) {
+			return false
+		}
 	}
 	return s.Left(to) > 0
 }
@@ -193,6 +215,8 @@ func (s *State) enter(p Pos) {
 		s.cur.keys++
 	case Door:
 		s.cur.keys--
+	case Button:
+		s.cur.flipped = !s.cur.flipped
 	}
 	s.cur.left[p.Y*s.board.w+p.X]--
 	s.cur.remaining--

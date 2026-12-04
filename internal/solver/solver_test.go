@@ -67,6 +67,7 @@ func TestCheckExplains(t *testing.T) {
 		// The pair a has one neighbour in all, so does 1,1: two dead ends.
 		"teleport dead end": {".S.a\n####\n#a##", "more than one dead end (1,1 4,1)"},
 		"keys":              {"SkDD", "2 doors but only 1 keys"},
+		"gates":             {"S.G", "closed gates but no button"},
 		"teleport cut off":  {"Sa#.\n####\n.a#.", "cut off from the start: 4,1 4,3"},
 	}
 	for name, c := range cases {
@@ -101,19 +102,19 @@ func bruteCount(s *game.State) int {
 }
 
 // The pruning must never lose a solution: on many random small boards, with
-// walls, double cells, arrows, teleports, ice, keys and doors, the pruned search must count exactly what
+// every kind of cell, the pruned search must count exactly what
 // brute force counts.
 func TestPruningKeepsEverySolution(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 2))
 	// Solvable boards seen with each element, to be sure the test covers it.
-	solvedWith := map[string]int{"a": 0, "~": 0, "D": 0}
-	for i := range 6000 {
+	solvedWith := map[string]int{"a": 0, "~": 0, "D": 0, "G": 0}
+	for i := range 10000 {
 		w, h := 2+rng.IntN(4), 2+rng.IntN(3)
 		rows := make([]string, h)
 		for y := range rows {
 			var sb strings.Builder
 			for range w {
-				sb.WriteByte(".......#2><^v~~~kkDD"[rng.IntN(20)])
+				sb.WriteByte(".......#2><^v~~~kkDDooGg"[rng.IntN(24)])
 			}
 			rows[y] = sb.String()
 		}

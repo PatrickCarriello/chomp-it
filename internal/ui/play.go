@@ -25,6 +25,8 @@ var (
 	styleIce    = styleBase.Foreground(tcell.ColorWhite).Bold(true)
 	// Keys and doors share a colour, so they read as going together.
 	styleKey = styleBase.Foreground(tcell.ColorOlive).Bold(true)
+	// So do buttons and gates.
+	styleGate = styleBase.Foreground(tcell.ColorOrange).Bold(true)
 )
 
 // Each teleport pair is drawn as its own letter in its own colour, so pairs
@@ -47,6 +49,9 @@ const (
 	glyphIce     = "≈ "
 	glyphKey     = "¤ "
 	glyphDoor    = "▐▌"
+	glyphButton  = "⊙ "
+	glyphShut    = "╪╪"
+	glyphOpen    = "╎ "
 )
 
 var glyphArrow = map[game.Dir]string{game.Up: "↑ ", game.Down: "↓ ", game.Left: "← ", game.Right: "→ "}
@@ -332,6 +337,13 @@ func (v *playView) cell(pos game.Pos) (string, tcell.Style) {
 		return glyphKey, styleKey
 	case tile == game.Door:
 		return glyphDoor, styleKey
+	case tile == game.Button:
+		return glyphButton, styleGate
+	case tile == game.GateOpen || tile == game.GateClosed:
+		if v.state.Open(pos) {
+			return glyphOpen, styleGate
+		}
+		return glyphShut, styleGate
 	}
 	if d, ok := tile.Arrow(); ok {
 		return glyphArrow[d], styleArrow

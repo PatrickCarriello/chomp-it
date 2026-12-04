@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-04 (chave e porta, mundo 6).
+> Última revisão: 2026-12-04 (botão e grade, mundo 7).
 
 ## 1. Conceito
 
@@ -82,7 +82,7 @@ Cada elemento novo é apresentado com **cerca de 10 fases**:
 | 3 | Teleporte (par) ✅ | Entrar em um leva ao outro, e os dois contam como visitados. Até 4 pares por fase, cada um com sua letra (`A` a `D`) e sua cor |
 | 4 | Gelo ✅ | Ao entrar no gelo, o personagem continua deslizando na mesma direção, e cada casa deslizada conta como visitada. Para quando a próxima casa não pode ser atravessada (parede, pedra, seta contrária) ou ao chegar numa casa que não é gelo. O deslize inteiro é um movimento só (e um desfazer só) |
 | 5 | Chave e porta ✅ | Atravessar a chave a pega. A porta só pode ser atravessada com uma chave na mão, e **cada porta gasta uma chave** (várias portas pedem várias chaves). A tela mostra as chaves na mão |
-| 6 | Botão / alavanca | Abre e fecha casas bloqueadas por "grade" |
+| 6 | Botão e grade ✅ | A grade começa fechada (`G`) ou aberta (`g`) e só pode ser atravessada aberta. Pisar num botão (`o`) **inverte todas as grades**: as fechadas abrem e as abertas fecham. O botão é atravessado uma vez, então cada botão inverte as grades uma vez só |
 | 7 | Poder: **pular** | Item que dá um uso de "saltar sobre 1 casa fechada" |
 | 8 | Poder: **quebrar pedra** | Item que dá um uso de "reabrir 1 pedra adjacente" |
 
@@ -206,8 +206,8 @@ target_time: 45
 ```
 `S` = início, `.` = casa, `#` = parede, espaço = fora do tabuleiro. Cada elemento novo ganha um
 caractere próprio: `> < ^ v` para as setas, `2` para a casa dupla, `a` a `d` para os teleportes (cada
-letra aparece em exatamente 2 casas, que formam o par), `~` para o gelo, `k` para a chave e `D` para
-a porta.
+letra aparece em exatamente 2 casas, que formam o par), `~` para o gelo, `k` para a chave, `D` para
+a porta, `o` para o botão e `G`/`g` para a grade fechada/aberta.
 
 ### Dicas na tela
 Uma fase pode ter `hint: hint.<nome>` no cabeçalho. A dica é uma chave de tradução, exibida acima do
@@ -234,7 +234,9 @@ Com mais de 100 fases e +50 por versão, as ferramentas viram prioridade:
   solução. Nos teleportes, o caminho entra numa casa nova e salta para outra casa nova longe dali.
   O gelo (`-ice N`) só é posto onde o caminho continua valendo com o deslize: onde ele segue reto, ou
   onde ele vira porque a casa à frente é parede ou já foi gasta. Chaves e portas (`-keys N`) são
-  postas no caminho numa ordem em que ele sempre chega a cada porta com uma chave na mão. As
+  postas no caminho numa ordem em que ele sempre chega a cada porta com uma chave na mão. Botões e
+  grades (`-buttons N -gates M`): cada grade começa aberta ou fechada conforme o número de botões
+  que o caminho pisa antes dela, para que ele sempre a encontre aberta. As
   setas são postas em trechos retos do caminho, apontando para onde ele segue. Os rascunhos saem
   ordenados do mais difícil para o mais fácil (menos soluções, mais bifurcações). Para as setas, ele
   mostra também quantas soluções haveria sem elas, o que indica o quanto as setas restringem.

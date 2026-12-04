@@ -44,6 +44,13 @@ const (
 	// Door is crossed once, and only by a player holding a key, which
 	// crossing it uses up.
 	Door
+	// Button is crossed once; crossing it flips every gate, opening the
+	// closed ones and closing the open ones.
+	Button
+	// GateClosed and GateOpen are gates, closed or open at the start. A
+	// gate is crossed once, and only while open.
+	GateClosed
+	GateOpen
 )
 
 // Teleports is the number of teleport pairs a board can have.

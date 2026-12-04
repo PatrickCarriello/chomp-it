@@ -28,11 +28,23 @@ const (
 // ActionKeys lists the choices for Settings.ActionKey, in display order.
 var ActionKeys = []string{ActionSpace, ActionF, ActionZ}
 
+// Colour themes.
+const (
+	ThemeDark  = "dark"
+	ThemeLight = "light"
+	ThemeMono  = "mono"
+)
+
+// Themes lists the choices for Settings.Theme, in display order.
+var Themes = []string{ThemeDark, ThemeLight, ThemeMono}
+
 // Settings are the player's options.
 type Settings struct {
 	// Language is a language code; empty means "detect from the system".
 	Language  string `json:"language,omitempty"`
 	ActionKey string `json:"action_key"`
+	// Theme is one of Themes; empty means ThemeDark.
+	Theme string `json:"theme,omitempty"`
 }
 
 // LevelRecord is what the player achieved on one level.

@@ -129,7 +129,7 @@ func (v *confirm) key(ev *tcell.EventKey) {
 	v.menu.key(ev)
 }
 
-// options: language and action key. Changes are saved at once.
+// options: language, action key and colours. Changes are saved at once.
 type options struct {
 	app    *App
 	cursor int // 0 language, 1 action key, 2 back
@@ -137,9 +137,9 @@ type options struct {
 
 func newOptions(a *App) *options { return &options{app: a} }
 
-const optionRows = 3
+const optionRows = 4
 
-func (v *options) minSize() (int, int) { return 44, 10 }
+func (v *options) minSize() (int, int) { return 44, 11 }
 
 func (v *options) draw(c *canvas) {
 	tr := v.app.tr
@@ -148,6 +148,7 @@ func (v *options) draw(c *canvas) {
 	rows := []string{
 		tr.T("options.language") + ":  ◀ " + tr.T("language.name") + " ▶",
 		tr.T("options.action_key") + ":  ◀ " + v.app.actionKeyName() + " ▶",
+		tr.T("options.theme") + ":  ◀ " + tr.T("theme."+themeOf(v.app.progress.Settings)) + " ▶",
 		tr.T("options.back"),
 	}
 	for i, r := range rows {
@@ -162,7 +163,7 @@ func (v *options) draw(c *canvas) {
 
 func (v *options) key(ev *tcell.EventKey) {
 	switch {
-	case isBack(ev) || (isConfirm(ev) && v.cursor == 2):
+	case isBack(ev) || (isConfirm(ev) && v.cursor == optionRows-1):
 		v.app.show(newMainMenu(v.app))
 	case isUp(ev):
 		v.cursor = (v.cursor + optionRows - 1) % optionRows
@@ -183,10 +184,21 @@ func (v *options) change(step int) {
 		a.applyLanguage()
 	case 1:
 		a.progress.Settings.ActionKey = cycle(save.ActionKeys, a.progress.Settings.ActionKey, step)
+	case 2:
+		a.progress.Settings.Theme = cycle(save.Themes, themeOf(a.progress.Settings), step)
+		a.applyTheme()
 	default:
 		return
 	}
 	a.save()
+}
+
+// themeOf is the theme chosen in settings, ThemeDark if none.
+func themeOf(s save.Settings) string {
+	if s.Theme == "" {
+		return save.ThemeDark
+	}
+	return s.Theme
 }
 
 // cycle returns the item step places after cur in list, wrapping around.

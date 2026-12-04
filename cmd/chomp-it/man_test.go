@@ -14,7 +14,8 @@ func TestManPageListsEveryOption(t *testing.T) {
 		t.Fatal(err)
 	}
 	newFlags(&options{}).VisitAll(func(f *flag.Flag) {
-		if !strings.Contains(string(page), `\-\-`+f.Name) {
+		// roff writes every dash of an option as \-.
+		if !strings.Contains(string(page), `\-\-`+strings.ReplaceAll(f.Name, "-", `\-`)) {
 			t.Errorf("the man page does not document --%s", f.Name)
 		}
 	})

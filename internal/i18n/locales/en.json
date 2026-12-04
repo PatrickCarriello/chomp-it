@@ -66,8 +66,12 @@
   "options.title": "Options",
   "options.language": "Language",
   "options.action_key": "Action key",
+  "options.theme": "Colors",
   "options.back": "Back",
   "options.hint": "↑↓ choose   ←→ change   Esc back",
+  "theme.dark": "Dark background",
+  "theme.light": "Light background",
+  "theme.mono": "No colors",
   "key.space": "Space",
 
   "error.terminal_small": "Enlarge the terminal to %dx%d (now %dx%d)",

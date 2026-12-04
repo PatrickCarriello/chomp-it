@@ -66,8 +66,12 @@
   "options.title": "सेटिंग्स",
   "options.language": "भाषा",
   "options.action_key": "एक्शन कुंजी",
+  "options.theme": "रंग",
   "options.back": "वापस",
   "options.hint": "↑↓ चुनें   ←→ बदलें   Esc वापस",
+  "theme.dark": "गहरी पृष्ठभूमि",
+  "theme.light": "हल्की पृष्ठभूमि",
+  "theme.mono": "बिना रंग",
   "key.space": "स्पेस",
 
   "error.terminal_small": "टर्मिनल को %dx%d तक बड़ा करें (अभी %dx%d)",

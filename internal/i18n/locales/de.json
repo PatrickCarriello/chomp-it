@@ -66,8 +66,12 @@
   "options.title": "Optionen",
   "options.language": "Sprache",
   "options.action_key": "Aktionstaste",
+  "options.theme": "Farben",
   "options.back": "Zurück",
   "options.hint": "↑↓ wählen   ←→ ändern   Esc zurück",
+  "theme.dark": "Dunkler Hintergrund",
+  "theme.light": "Heller Hintergrund",
+  "theme.mono": "Ohne Farben",
   "key.space": "Leertaste",
 
   "error.terminal_small": "Vergrößere das Terminal auf %dx%d (jetzt %dx%d)",

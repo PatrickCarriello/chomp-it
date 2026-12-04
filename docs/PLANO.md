@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-04 (releases no GitHub com binários, .deb e AppImage).
+> Última revisão: 2026-12-04 (temas de cores, `NO_COLOR` e `--reset-progress`; Fase 6 concluída).
 
 ## 1. Conceito
 
@@ -149,7 +149,8 @@ Distribuição proposta para a v1.0, em 10 "mundos" de 10 fases:
 3. **Jogo:** tabuleiro, nome e número da fase, casas restantes, relógio, poderes em mãos, desfazer
    disponível e barra de teclas.
 4. **Vitória / derrota:** resultado, tempos, pontuação e as opções Próxima, Repetir e Mapa.
-5. **Opções:** idioma, tecla de ação (`Espaço` / `F` / `Z`) e esquema de cores.
+5. **Opções** ✅: idioma, tecla de ação (`Espaço` / `F` / `Z`) e cores: fundo escuro (padrão),
+   fundo claro ou sem cores. Todo elemento tem um desenho próprio, então o jogo funciona sem cores.
 6. **Ajuda** ✅ (no menu inicial e na pausa): legenda dos elementos já desbloqueados, com o desenho
    e o efeito de cada um. Os que o jogador ainda não encontrou ficam escondidos, com o aviso de que
    outros aparecem conforme ele avança.
@@ -263,7 +264,7 @@ Com mais de 100 fases e +50 por versão, as ferramentas viram prioridade:
 | **3. Ferramentas** ✅ | Parser final, solver e lint de fases no CI, modo `--play` |
 | **4. Protótipo v0.x** ✅ | 20 fases (mundo 1 + mundo 2 + começo do 3), playtest aprovado |
 | **5. Conteúdo v1.0** ✅ | Elementos 3 a 8 implementados, 100 fases, 10 idiomas, ajuda e legenda, man page. Um PR por elemento (com o seu mundo de 10 fases), depois idiomas, ajuda e man page |
-| **6. Polimento** | Fallback para 16 cores, respeito a `NO_COLOR`, `--version`, `--help`, `--reset-progress` |
+| **6. Polimento** ✅ | Fallback para 16 cores, respeito a `NO_COLOR`, temas de cores, `--version`, `--help`, `--reset-progress` |
 | **7. Distribuição rápida** | §11.A |
 | **8. Repositórios oficiais** | §11.B |
 

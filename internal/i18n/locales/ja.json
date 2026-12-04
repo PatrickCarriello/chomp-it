@@ -66,8 +66,12 @@
   "options.title": "オプション",
   "options.language": "言語",
   "options.action_key": "アクションキー",
+  "options.theme": "配色",
   "options.back": "戻る",
   "options.hint": "↑↓ 選択   ←→ 変更   Esc 戻る",
+  "theme.dark": "暗い背景",
+  "theme.light": "明るい背景",
+  "theme.mono": "色なし",
   "key.space": "スペース",
 
   "error.terminal_small": "端末を %dx%d 以上にしてください（現在 %dx%d）",

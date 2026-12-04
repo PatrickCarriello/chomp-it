@@ -271,10 +271,19 @@ func TestOptions(t *testing.T) {
 		t.Errorf("action key = %q", got)
 	}
 	f.see("Aktionstaste:  ◀ F ▶")
-	if f.saves != 2 {
-		t.Errorf("saves = %d, want 2", f.saves)
+	t.Cleanup(func() { setTheme(save.ThemeDark, 0) })
+	f.press(down, right)
+	if got := f.app.progress.Settings.Theme; got != save.ThemeLight {
+		t.Errorf("theme = %q", got)
 	}
-	f.press(esc)
+	f.see("Farben:  ◀ Heller Hintergrund ▶")
+	if fg, _, _ := styleWall.Decompose(); fg != tcell.ColorNavy {
+		t.Errorf("wall colour = %v, want the light theme's navy", fg)
+	}
+	if f.saves != 3 {
+		t.Errorf("saves = %d, want 3", f.saves)
+	}
+	f.press(down, enter) // Back
 	f.see("Neues Spiel")
 }
 

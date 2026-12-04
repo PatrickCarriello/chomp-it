@@ -66,8 +66,12 @@
   "options.title": "Options",
   "options.language": "Langue",
   "options.action_key": "Touche d'action",
+  "options.theme": "Couleurs",
   "options.back": "Retour",
   "options.hint": "↑↓ choisir   ←→ changer   Échap retour",
+  "theme.dark": "Fond sombre",
+  "theme.light": "Fond clair",
+  "theme.mono": "Sans couleurs",
   "key.space": "Espace",
 
   "error.terminal_small": "Agrandissez le terminal à %dx%d (actuellement %dx%d)",

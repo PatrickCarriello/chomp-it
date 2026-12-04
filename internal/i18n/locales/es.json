@@ -66,8 +66,12 @@
   "options.title": "Opciones",
   "options.language": "Idioma",
   "options.action_key": "Tecla de acción",
+  "options.theme": "Colores",
   "options.back": "Volver",
   "options.hint": "↑↓ elegir   ←→ cambiar   Esc volver",
+  "theme.dark": "Fondo oscuro",
+  "theme.light": "Fondo claro",
+  "theme.mono": "Sin colores",
   "key.space": "Espacio",
 
   "error.terminal_small": "Agranda la terminal a %dx%d (ahora %dx%d)",

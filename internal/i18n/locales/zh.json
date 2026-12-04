@@ -66,8 +66,12 @@
   "options.title": "选项",
   "options.language": "语言",
   "options.action_key": "动作键",
+  "options.theme": "配色",
   "options.back": "返回",
   "options.hint": "↑↓ 选择   ←→ 更改   Esc 返回",
+  "theme.dark": "深色背景",
+  "theme.light": "浅色背景",
+  "theme.mono": "无颜色",
   "key.space": "空格",
 
   "error.terminal_small": "请把终端放大到 %dx%d（当前 %dx%d）",

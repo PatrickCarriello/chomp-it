@@ -51,9 +51,16 @@ The game speaks English, Chinese (simplified), Hindi, Spanish, French, German,
 Bengali, Portuguese, Russian and Japanese. It follows `LANG` (or the Windows
 display language); change it in Options.
 
+Options also has three colour themes: for a dark terminal background (the
+default), for a light one (such as the default macOS Terminal), and without
+colours. The game uses no colours when `NO_COLOR` is set, and the closest ones
+on terminals with only 16 colours.
+
 Progress and settings are saved in `~/.config/chomp-it/save.json` on Linux,
 `%AppData%\chomp-it\save.json` on Windows and
 `~/Library/Application Support/chomp-it/save.json` on macOS.
+`chomp-it --reset-progress` erases the progress of every level, after asking,
+and keeps the settings.
 
 The manual page, [docs/chomp-it.6](docs/chomp-it.6), covers the rules,
 controls, files and options; read it with `man ./docs/chomp-it.6`.

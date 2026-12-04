@@ -6,6 +6,7 @@ chomp-it \- turn-based puzzle game: cross every cell before it turns to stone
 .B chomp-it
 .RB [ \-\-play
 .IR file ]
+.RB [ \-\-reset\-progress ]
 .RB [ \-\-version ]
 .RB [ \-\-help ]
 .SH DESCRIPTION
@@ -40,6 +41,13 @@ Progress is not saved, and leaving the level quits.
 The format of level files is described in the
 .I README.md
 of the source code.
+.TP
+.B \-\-reset\-progress
+Erase the scores and times of every level, then exit.
+It asks first, on the terminal; settings are kept.
+To start over from inside the game,
+.B New game
+in the main menu does the same.
 .TP
 .B \-\-version
 Print the version and exit.
@@ -124,6 +132,12 @@ level's target time adds up to another half, shrinking as the time runs
 out.
 The level map shows the best score and times of each level, and the
 total.
+.SH COLOURS
+.B Options
+offers three colour themes: for a dark terminal background (the default),
+for a light one, and without colours, where cells are told apart by their
+drawing alone.
+On terminals with only 16 colours, the closest ones are used.
 .SH ENVIRONMENT
 .TP
 .BR LC_ALL ", " LC_MESSAGES ", " LANG
@@ -131,6 +145,12 @@ Choose the language, as for other programs (the first of them that is
 set wins).
 On Windows, where they are usually unset, the display language is used.
 A language chosen in Options overrides them.
+.TP
+.B NO_COLOR
+When set to anything but an empty string, the game uses no colours,
+whatever theme is chosen in Options (see
+.UR https://no-color.org
+.UE ).
 .SH FILES
 .TP
 .I $XDG_CONFIG_HOME/chomp-it/save.json

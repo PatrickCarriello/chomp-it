@@ -13,6 +13,25 @@ but plan your path: each cell turns to stone as soon as you leave it.
 
 > Early development. See the plan (in Portuguese) in [docs/PLANO.md](docs/PLANO.md).
 
+## Install
+
+Download the file for your system from the
+[latest release](https://github.com/PatrickCarriello/chomp-it/releases/latest)
+(`amd64` is for most PCs, `arm64` for ARM machines such as Apple Silicon Macs):
+
+| System | File | How |
+|---|---|---|
+| Debian, Ubuntu | `chomp-it_<version>_amd64.deb` | `sudo apt install ./chomp-it_<version>_amd64.deb`, then run `chomp-it` |
+| Any Linux | `chomp-it_<version>_linux_x86_64.AppImage` | `chmod +x` it and run it from a terminal |
+| Linux | `chomp-it_<version>_linux_amd64.tar.gz` | extract it and run `./chomp-it` |
+| macOS | `chomp-it_<version>_darwin_arm64.tar.gz` | extract it and run `./chomp-it` in Terminal |
+| Windows | `chomp-it_<version>_windows_amd64.zip` | extract it and run `chomp-it.exe` in Windows Terminal or PowerShell |
+
+The binaries are not signed: on macOS, if the system refuses to open it, run
+`xattr -d com.apple.quarantine chomp-it` once; on Windows, SmartScreen may ask
+you to confirm ("More info", then "Run anyway"). `checksums.txt` lists the
+SHA-256 of every file.
+
 ## Controls
 
 | Key | Action |
@@ -48,6 +67,20 @@ go run ./cmd/chomp-it
 ```
 
 Build for another OS with `GOOS=windows go build ./cmd/chomp-it` (or `darwin`, `linux`).
+
+### Releases
+
+Releases are built by [GoReleaser](https://goreleaser.com) from
+[.goreleaser.yaml](.goreleaser.yaml): binaries for Linux, macOS and Windows
+(`amd64` and `arm64`), `.deb` packages and AppImages
+([packaging/appimage.sh](packaging/appimage.sh)). CI builds them all on every
+pull request (the `packages` artifact) without publishing them. Pushing a tag
+publishes a GitHub release:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
 
 ## Levels
 

@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-04 (man page; Fase 5 concluída).
+> Última revisão: 2026-12-04 (releases no GitHub com binários, .deb e AppImage).
 
 ## 1. Conceito
 
@@ -196,6 +196,7 @@ docs/
   PLANO.md
   chomp-it.6 man page (exigida pelo Debian)
 .goreleaser.yaml
+packaging/  atalho .desktop, ícone e script do AppImage
 ```
 
 ### Formato de fase (rascunho)
@@ -273,7 +274,7 @@ Todos a partir do GoReleaser, disparado pela criação de uma tag `vX.Y.Z`:
 
 | Canal | Comando do usuário |
 |---|---|
-| GitHub Releases | download de `.tar.gz`, `.zip`, `.deb` e `.rpm` |
+| GitHub Releases ✅ | download de `.tar.gz` (Linux e macOS), `.zip` (Windows), `.deb` e AppImage, para `amd64` e `arm64` |
 | **Snap Store** (loja oficial do Ubuntu) | `sudo snap install chomp-it` |
 | PPA no Launchpad | `sudo add-apt-repository ppa:<usuario>/chomp-it && sudo apt install chomp-it` |
 | Homebrew (macOS e Linux) | `brew install <tap>/chomp-it` |

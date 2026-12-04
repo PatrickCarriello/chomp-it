@@ -1,0 +1,78 @@
+# Release builds. Pushing a tag vX.Y.Z to GitHub runs this through
+# .github/workflows/release.yml. Try it locally with:
+#   goreleaser release --snapshot --clean
+version: 2
+
+project_name: chomp-it
+
+before:
+  hooks:
+    - sh -c 'mkdir -p build && gzip -9nc docs/chomp-it.6 > build/chomp-it.6.gz'
+    - packaging/appimage.sh fetch
+
+builds:
+  - main: ./cmd/chomp-it
+    binary: chomp-it
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+    goos: [linux, windows, darwin]
+    goarch: [amd64, arm64]
+    hooks:
+      post:
+        - sh -c 'if [ {{.Os}} = linux ]; then packaging/appimage.sh "{{.Path}}" {{.Arch}} {{.Version}} dist/appimage; fi'
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{.ProjectName}}_{{.Version}}_{{.Os}}_{{.Arch}}"
+    files:
+      - LICENSE
+      - README.md
+      - docs/chomp-it.6
+
+nfpms:
+  - package_name: chomp-it
+    file_name_template: "{{.PackageName}}_{{.Version}}_{{.Arch}}"
+    formats: [deb]
+    vendor: Patrick Carriello Alves (Snake)
+    maintainer: Patrick Carriello Alves (Snake) <39910866+PatrickCarriello@users.noreply.github.com>
+    homepage: https://github.com/PatrickCarriello/chomp-it
+    description: |-
+      Turn-based puzzle game for the terminal
+      Cross every cell of the board, but plan your path: each cell turns
+      to stone as soon as you leave it. 100 levels in 10 worlds, in 10
+      languages.
+    license: MIT
+    section: games
+    priority: optional
+    bindir: /usr/games
+    contents:
+      - src: build/chomp-it.6.gz
+        dst: /usr/share/man/man6/chomp-it.6.gz
+      - src: LICENSE
+        dst: /usr/share/doc/chomp-it/copyright
+      - src: packaging/chomp-it.desktop
+        dst: /usr/share/applications/chomp-it.desktop
+      - src: packaging/chomp-it.svg
+        dst: /usr/share/icons/hicolor/scalable/apps/chomp-it.svg
+
+checksum:
+  name_template: checksums.txt
+  extra_files:
+    - glob: dist/appimage/*.AppImage
+
+release:
+  extra_files:
+    - glob: dist/appimage/*.AppImage
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^Merge "

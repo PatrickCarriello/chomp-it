@@ -2,6 +2,7 @@
 /chomp-it
 /chomp-it.exe
 /dist/
+/build/
 
 # Editors and OS
 .idea/

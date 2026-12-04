@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Chomp It!
+Comment=Cross every cell before it turns to stone
+Exec=chomp-it
+Icon=chomp-it
+Terminal=true
+Categories=Game;LogicGame;
+Keywords=puzzle;terminal;

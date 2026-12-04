@@ -1,6 +1,7 @@
 {
   "language.name": "Deutsch",
   "title.tagline": "Betritt jedes Feld. Hinter dir wird jedes zu Stein.",
+  "title.credit": "Gemacht von %s",
 
   "menu.new_game": "Neues Spiel",
   "menu.continue": "Weiterspielen",

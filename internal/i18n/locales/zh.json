@@ -1,6 +1,7 @@
 {
   "language.name": "简体中文",
   "title.tagline": "走遍每一格。你离开的格子都会变成石头。",
+  "title.credit": "制作：%s",
 
   "menu.new_game": "新游戏",
   "menu.continue": "继续",

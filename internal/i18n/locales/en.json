@@ -1,6 +1,7 @@
 {
   "language.name": "English",
   "title.tagline": "Cross every cell. Each one turns to stone behind you.",
+  "title.credit": "Made by %s",
 
   "menu.new_game": "New game",
   "menu.continue": "Continue",

@@ -1,6 +1,7 @@
 {
   "language.name": "Français",
   "title.tagline": "Traversez chaque case. Chacune se change en pierre derrière vous.",
+  "title.credit": "Créé par %s",
 
   "menu.new_game": "Nouvelle partie",
   "menu.continue": "Continuer",

@@ -1,6 +1,7 @@
 {
   "language.name": "हिन्दी",
   "title.tagline": "हर खाने से गुज़रो। पीछे छूटा हर खाना पत्थर बन जाता है।",
+  "title.credit": "%s द्वारा बनाया गया",
 
   "menu.new_game": "नया खेल",
   "menu.continue": "जारी रखें",

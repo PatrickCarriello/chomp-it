@@ -1,6 +1,7 @@
 {
   "language.name": "Português",
   "title.tagline": "Passe por todas as casas. Cada uma vira pedra depois de você.",
+  "title.credit": "Feito por %s",
 
   "menu.new_game": "Novo jogo",
   "menu.continue": "Continuar",

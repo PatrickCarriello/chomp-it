@@ -23,6 +23,8 @@ var (
 	styleArrow  = styleBase.Foreground(tcell.ColorTeal).Bold(true)
 	styleDouble = styleBase.Foreground(tcell.ColorFuchsia)
 	styleIce    = styleBase.Foreground(tcell.ColorWhite).Bold(true)
+	// Keys and doors share a colour, so they read as going together.
+	styleKey = styleBase.Foreground(tcell.ColorOlive).Bold(true)
 )
 
 // Each teleport pair is drawn as its own letter in its own colour, so pairs
@@ -43,6 +45,8 @@ const (
 	glyphDouble  = "◇ "
 	glyphCracked = "░░"
 	glyphIce     = "≈ "
+	glyphKey     = "¤ "
+	glyphDoor    = "▐▌"
 )
 
 var glyphArrow = map[game.Dir]string{game.Up: "↑ ", game.Down: "↓ ", game.Left: "← ", game.Right: "→ "}
@@ -236,6 +240,9 @@ func (v *playView) draw(c *canvas) {
 	if v.lv.Hint != "" {
 		c.center(top+1, v.app.tr.T(v.lv.Hint), styleAccent)
 	}
+	if b.Count(game.Key) > 0 && !v.paused {
+		c.center(top+2, v.app.tr.T("play.keys", v.state.Keys()), styleKey)
+	}
 	ox, oy := (c.w-bw)/2, top+3
 	if v.paused {
 		// The board is hidden while paused: the clock is stopped, so the
@@ -321,6 +328,10 @@ func (v *playView) cell(pos game.Pos) (string, tcell.Style) {
 		return glyphDouble, styleDouble
 	case tile == game.Ice:
 		return glyphIce, styleIce
+	case tile == game.Key:
+		return glyphKey, styleKey
+	case tile == game.Door:
+		return glyphDoor, styleKey
 	}
 	if d, ok := tile.Arrow(); ok {
 		return glyphArrow[d], styleArrow

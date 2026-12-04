@@ -19,6 +19,8 @@
 //	'>' '<' '^' 'v'  arrows (crossed once, only in their direction)
 //	'a' 'b' 'c' 'd'  teleports: each letter used must appear exactly twice
 //	'~'  ice (crossed once; the player slides across it)
+//	'k'  key (crossed once; gives a key)
+//	'D'  door (crossed once; needs a key, which it uses up)
 //
 // Short rows are padded with void. Lines starting with ';' in the header are
 // comments.
@@ -83,6 +85,8 @@ var tiles = map[rune]game.Tile{
 	'c': game.TeleportC,
 	'd': game.TeleportD,
 	'~': game.Ice,
+	'k': game.Key,
+	'D': game.Door,
 }
 
 // Parse reads one level file. name is used only in error messages.

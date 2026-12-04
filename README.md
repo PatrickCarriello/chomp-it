@@ -60,6 +60,8 @@ target_time: 15
 | `2` | double cell: cross it twice |
 | `>` `<` `^` `v` | arrow: cross it once, only in its direction |
 | `a` `b` `c` `d` | teleport: each letter used appears twice; entering one lands on the other, crossing both |
+| `k` | key: cross it once to pick up a key |
+| `D` | door: cross it once, holding a key, which it uses up |
 | `~` | ice: cross it once; you keep sliding the same way until the next cell can't be entered or you reach a cell that isn't ice |
 | `#` | wall |
 | space | outside the board |
@@ -84,6 +86,7 @@ go run ./tools/levelgen -w 6 -h 5 -arrows 2 -n 3
 go run ./tools/levelgen -w 5 -h 5 -doubles 1 -n 3
 go run ./tools/levelgen -w 7 -h 6 -teleports 2 -fill 0.65 -n 3
 go run ./tools/levelgen -w 7 -h 6 -ice 6 -n 3
+go run ./tools/levelgen -w 7 -h 6 -keys 2 -n 3
 ```
 
 A lower `-fill` leaves more inner walls, which usually means fewer solutions

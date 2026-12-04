@@ -5,7 +5,9 @@
 // Each draft is built from a random walk that never crosses itself (except
 // through double cells), so it always has at least one solution. With
 // teleports, the walk steps onto a fresh cell and jumps to another fresh
-// cell elsewhere: the pair of cells becomes a teleport. Cells off
+// cell elsewhere: the pair of cells becomes a teleport. Ice goes only where
+// the walk still works with sliding: where it goes straight on, or where it
+// turns because the cell ahead is a wall or already used up. Cells off
 // the walk become walls. Arrows are placed on straight stretches of the
 // walk, pointing the way it goes, so the walk stays a solution. Drafts are
 // ranked hardest first: fewest solutions, then most junctions (cells with
@@ -15,6 +17,7 @@
 //	go run ./tools/levelgen -w 8 -h 6 -arrows 3 -n 3
 //	go run ./tools/levelgen -w 6 -h 6 -doubles 2 -n 3
 //	go run ./tools/levelgen -w 7 -h 6 -teleports 1 -n 3
+//	go run ./tools/levelgen -w 7 -h 6 -ice 4 -n 3
 package main
 
 import (
@@ -33,9 +36,9 @@ import (
 )
 
 type config struct {
-	w, h, arrows, doubles, teleports int
-	fill                             float64
-	minSolutions                     int
+	w, h, arrows, doubles, teleports, ice int
+	fill                                  float64
+	minSolutions                          int
 	// limit and maxNodes bound the search that measures each draft.
 	limit, maxNodes int
 }
@@ -47,6 +50,7 @@ func main() {
 	flag.Float64Var(&c.fill, "fill", 0.8, "least share of the board the walk must cover")
 	flag.IntVar(&c.arrows, "arrows", 0, "arrows to place")
 	flag.IntVar(&c.doubles, "doubles", 0, "double cells to allow (the walk crosses itself there)")
+	flag.IntVar(&c.ice, "ice", 0, "ice cells to place")
 	flag.IntVar(&c.teleports, "teleports", 0, fmt.Sprintf("teleport pairs to place (at most %d)", game.Teleports))
 	flag.IntVar(&c.minSolutions, "min-solutions", 1, "skip drafts with fewer solutions")
 	flag.IntVar(&c.limit, "limit", 200, "stop counting a draft's solutions at this many")
@@ -280,6 +284,9 @@ func walk(rng *rand.Rand, c config) (grid, bool) {
 			g.cells[p.Y][p.X] = rune('a' + k)
 		}
 	}
+	if placeIce(rng, g, path, dirs, c.ice) < c.ice {
+		return grid{}, false
+	}
 	placeArrows(rng, g, path, dirs, c.arrows)
 	return g, true
 }
@@ -354,6 +361,44 @@ func crossesStraight(path []game.Pos, dirs []game.Dir, p game.Pos, d game.Dir) b
 }
 
 func horizontal(d game.Dir) bool { return d == game.Left || d == game.Right }
+
+// placeIce turns up to n cells of the walk into ice, only where sliding
+// keeps the walk a solution, and returns how many it placed: cells where
+// the walk goes straight on (the slide carries on into its next cell) and
+// cells where it stops or turns because the cell ahead is a wall or will
+// not be crossed again (the slide stops there).
+func placeIce(rng *rand.Rand, g grid, path []game.Pos, dirs []game.Dir, n int) int {
+	visits := map[game.Pos][]int{}
+	for i, p := range path {
+		visits[p] = append(visits[p], i)
+	}
+	// usedUp reports whether the walk cannot enter p after step i.
+	usedUp := func(p game.Pos, i int) bool {
+		for _, j := range visits[p] { // a cell off the walk is a wall
+			if j > i {
+				return false
+			}
+		}
+		return true
+	}
+	var spots []int
+	for i := 1; i < len(path); i++ {
+		p, d := path[i], dirs[i-1]
+		if g.cells[p.Y][p.X] != '.' || d == jump {
+			continue
+		}
+		straight := i < len(path)-1 && dirs[i] == d
+		if straight || usedUp(p.Add(d), i) {
+			spots = append(spots, i)
+		}
+	}
+	rng.Shuffle(len(spots), func(i, j int) { spots[i], spots[j] = spots[j], spots[i] })
+	spots = spots[:min(n, len(spots))]
+	for _, i := range spots {
+		g.cells[path[i].Y][path[i].X] = '~'
+	}
+	return len(spots)
+}
 
 // placeArrows puts up to n arrows on straight stretches of the walk,
 // pointing the way the walk goes.

@@ -21,6 +21,8 @@ type snapshot struct {
 	remaining int
 	moves     int
 	status    Status
+	// trail lists the cells crossed by the last move, in order.
+	trail []Pos
 }
 
 func (s snapshot) clone() snapshot {
@@ -51,6 +53,7 @@ func NewState(b *Board) *State {
 		s.cur.left[i] = uint8(t.Passes())
 	}
 	s.enter(b.start)
+	s.cur.trail = nil
 	s.updateStatus()
 	return s
 }
@@ -96,24 +99,42 @@ func (s *State) CanMove(d Dir) bool {
 
 // Move moves the player one cell in d. A cell turns to stone once crossed as
 // many times as it requires. Entering a teleport moves the player on to the
-// other end of the pair, which is crossed too. It returns false, changing
-// nothing, if the move is not legal.
+// other end of the pair, which is crossed too. On ice the player keeps
+// sliding in d, crossing each cell, until the next cell cannot be entered
+// or the player reaches a cell that is not ice; the whole slide is one
+// move. It returns false, changing nothing, if the move is not legal.
 func (s *State) Move(d Dir) bool {
 	if !s.CanMove(d) {
 		return false
 	}
 	prev := s.cur.clone()
 	s.prev = &prev
+	s.cur.trail = nil
+	for {
+		s.step(d)
+		if s.board.At(s.cur.player) != Ice || !s.legal(d) {
+			break
+		}
+	}
+	s.cur.moves++
+	s.updateStatus()
+	return true
+}
+
+// step moves the player into the next cell in d, and through it if it is a
+// teleport.
+func (s *State) step(d Dir) {
 	s.cur.player = s.cur.player.Add(d)
 	s.enter(s.cur.player)
 	if q, ok := s.board.Partner(s.cur.player); ok {
 		s.cur.player = q
 		s.enter(q)
 	}
-	s.cur.moves++
-	s.updateStatus()
-	return true
 }
+
+// Trail returns the cells crossed by the last move, in order: more than one
+// after a teleport or a slide on ice. It is empty before the first move.
+func (s *State) Trail() []Pos { return append([]Pos(nil), s.cur.trail...) }
 
 // CanUndo reports whether the single undo is available: not yet used, there
 // is a move to take back and the level is not already won.
@@ -158,6 +179,7 @@ func (s *State) legal(d Dir) bool {
 }
 
 func (s *State) enter(p Pos) {
+	s.cur.trail = append(s.cur.trail, p)
 	s.cur.left[p.Y*s.board.w+p.X]--
 	s.cur.remaining--
 }

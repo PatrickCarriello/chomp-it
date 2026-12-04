@@ -65,5 +65,6 @@
 
   "hint.arrows": "Arrow cells can only be crossed in the direction they point.",
   "hint.double": "Diamond cells must be crossed twice.",
-  "hint.teleport": "Letter cells are teleports: step on one to come out at the other."
+  "hint.teleport": "Letter cells are teleports: step on one to come out at the other.",
+  "hint.ice": "On ice you slide until something stops you."
 }

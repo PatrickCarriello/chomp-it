@@ -36,6 +36,9 @@ const (
 	TeleportB
 	TeleportC
 	TeleportD
+	// Ice is crossed once; a player entering it keeps sliding the same way
+	// while the next cell can be entered (see State.Move).
+	Ice
 )
 
 // Teleports is the number of teleport pairs a board can have.

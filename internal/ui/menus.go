@@ -17,6 +17,9 @@ var logo = []string{
 	`                    |_|                  `,
 }
 
+// author is the nickname shown in the corner of the title screen.
+const author = "Snake"
+
 // mainMenu: new game, continue, level map, options, help, quit.
 type mainMenu struct {
 	app  *App
@@ -67,7 +70,7 @@ func (v *mainMenu) resume() {
 
 func (v *mainMenu) minSize() (int, int) {
 	return max(width(logo[0]), width(v.app.tr.T("title.tagline")), v.menu.widest()) + 2,
-		len(logo) + len(v.menu.items) + 6
+		len(logo) + len(v.menu.items) + 7
 }
 
 func (v *mainMenu) draw(c *canvas) {
@@ -80,6 +83,8 @@ func (v *mainMenu) draw(c *canvas) {
 	c.center(y, v.app.tr.T("title.tagline"), styleHint)
 	v.menu.draw(c, y+2)
 	c.center(y+2+len(v.menu.items)+1, v.app.tr.T("menu.hint"), styleHint)
+	credit := v.app.tr.T("title.credit", author)
+	c.text(c.w-width(credit)-1, c.h-1, credit, styleHint)
 }
 
 func (v *mainMenu) key(ev *tcell.EventKey) { v.menu.key(ev) }

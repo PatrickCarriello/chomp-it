@@ -1,6 +1,7 @@
 {
   "language.name": "日本語",
   "title.tagline": "すべてのマスを通ろう。通ったマスは石になる。",
+  "title.credit": "制作: %s",
 
   "menu.new_game": "はじめから",
   "menu.continue": "つづきから",

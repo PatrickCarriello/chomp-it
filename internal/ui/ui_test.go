@@ -114,7 +114,7 @@ func (f *fixture) see(want ...string) {
 
 func TestNewGameWinAndNext(t *testing.T) {
 	f := newFixture(t, nil)
-	f.see("New game", "Continue", "Options")
+	f.see("New game", "Continue", "Options", "Made by Snake")
 	f.press(enter) // New game, no progress: no confirmation
 	p := f.play()
 	if p.lv.ID != "w01-l01" {

@@ -1,6 +1,7 @@
 {
   "language.name": "Español",
   "title.tagline": "Cruza todas las casillas. Cada una se vuelve piedra tras de ti.",
+  "title.credit": "Hecho por %s",
 
   "menu.new_game": "Nueva partida",
   "menu.continue": "Continuar",

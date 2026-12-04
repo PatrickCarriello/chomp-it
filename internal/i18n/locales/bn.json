@@ -1,6 +1,7 @@
 {
   "language.name": "বাংলা",
   "title.tagline": "প্রতিটি ঘর পার হও। পেছনে ফেলে আসা প্রতিটি ঘর পাথর হয়ে যায়।",
+  "title.credit": "%s-এর তৈরি",
 
   "menu.new_game": "নতুন খেলা",
   "menu.continue": "চালিয়ে যাও",

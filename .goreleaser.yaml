@@ -62,6 +62,79 @@ nfpms:
       - src: packaging/chomp-it.svg
         dst: /usr/share/icons/hicolor/scalable/apps/chomp-it.svg
 
+# The package manager entries below are published to repositories of their
+# own, with the PACKAGES_TOKEN secret; without it they are skipped. See
+# docs/RELEASING.md.
+homebrew_casks:
+  - name: chomp-it
+    repository:
+      owner: PatrickCarriello
+      name: homebrew-tap
+      token: '{{ envOrDefault "PACKAGES_TOKEN" "" }}'
+    skip_upload: '{{ if isEnvSet "PACKAGES_TOKEN" }}false{{ else }}true{{ end }}'
+    homepage: https://github.com/PatrickCarriello/chomp-it
+    description: Turn-based puzzle game for the terminal
+    license: MIT
+    binaries: [chomp-it]
+    manpages: [docs/chomp-it.6]
+    hooks:
+      post:
+        # The binary is not signed: without this, macOS refuses to run it.
+        install_steps: |
+          if OS.mac?
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/chomp-it"]
+          end
+
+scoops:
+  - name: chomp-it
+    repository:
+      owner: PatrickCarriello
+      name: scoop-bucket
+      token: '{{ envOrDefault "PACKAGES_TOKEN" "" }}'
+    skip_upload: '{{ if isEnvSet "PACKAGES_TOKEN" }}false{{ else }}true{{ end }}'
+    homepage: https://github.com/PatrickCarriello/chomp-it
+    description: Turn-based puzzle game for the terminal
+    license: MIT
+
+winget:
+  - name: chomp-it
+    package_identifier: PatrickCarriello.ChompIt
+    publisher: Patrick Carriello Alves (Snake)
+    publisher_url: https://github.com/PatrickCarriello
+    author: Patrick Carriello Alves (Snake)
+    copyright: Copyright (c) 2026 Patrick Carriello Alves (Snake)
+    homepage: https://github.com/PatrickCarriello/chomp-it
+    short_description: Turn-based puzzle game for the terminal
+    description: |-
+      Cross every cell of the board, but plan your path: each cell turns to
+      stone as soon as you leave it. 100 levels in 10 worlds, in 10 languages.
+    license: MIT
+    license_url: https://github.com/PatrickCarriello/chomp-it/blob/main/LICENSE
+    release_notes_url: https://github.com/PatrickCarriello/chomp-it/releases/tag/{{ .Tag }}
+    tags: [game, puzzle, terminal, tui]
+    # A fork of microsoft/winget-pkgs; each release opens a pull request
+    # from it.
+    repository:
+      owner: PatrickCarriello
+      name: winget-pkgs
+      branch: "chomp-it-{{ .Version }}"
+      token: '{{ envOrDefault "PACKAGES_TOKEN" "" }}'
+      pull_request:
+        enabled: true
+        base:
+          owner: microsoft
+          name: winget-pkgs
+          branch: master
+    skip_upload: '{{ if isEnvSet "PACKAGES_TOKEN" }}false{{ else }}true{{ end }}'
+
+# checksums.txt is signed with Sigstore's keyless signing: the signature
+# proves the file was made by this repository's release workflow.
+signs:
+  - cmd: cosign
+    artifacts: checksum
+    signature: "${artifact}.sigstore.json"
+    args: ["sign-blob", "--bundle=${signature}", "${artifact}", "--yes"]
+
 checksum:
   name_template: checksums.txt
   extra_files:

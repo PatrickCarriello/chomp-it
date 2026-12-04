@@ -30,6 +30,7 @@
   "play.time": "Time: %s",
   "play.undo.available": "Undo: available",
   "play.undo.used": "Undo: used",
+  "play.keys": "Keys held: %d",
   "play.hint": "Arrows/WASD move   U undo   R restart   Esc pause",
   "play.stuck": "No way out!",
   "play.stuck.hint_undo": "U undo   R restart   Esc pause",
@@ -66,5 +67,6 @@
   "hint.arrows": "Arrow cells can only be crossed in the direction they point.",
   "hint.double": "Diamond cells must be crossed twice.",
   "hint.teleport": "Letter cells are teleports: step on one to come out at the other.",
-  "hint.ice": "On ice you slide until something stops you."
+  "hint.ice": "On ice you slide until something stops you.",
+  "hint.keys": "Pick up a key to open a door. Each door uses up one key."
 }

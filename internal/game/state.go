@@ -21,6 +21,8 @@ type snapshot struct {
 	remaining int
 	moves     int
 	status    Status
+	// keys is how many keys the player holds.
+	keys int
 	// trail lists the cells crossed by the last move, in order.
 	trail []Pos
 }
@@ -132,6 +134,9 @@ func (s *State) step(d Dir) {
 	}
 }
 
+// Keys returns how many keys the player holds.
+func (s *State) Keys() int { return s.cur.keys }
+
 // Trail returns the cells crossed by the last move, in order: more than one
 // after a teleport or a slide on ice. It is empty before the first move.
 func (s *State) Trail() []Pos { return append([]Pos(nil), s.cur.trail...) }
@@ -175,11 +180,20 @@ func (s *State) legal(d Dir) bool {
 	if a, ok := s.board.At(to).Arrow(); ok && a != d {
 		return false // an arrow is entered only in its direction
 	}
+	if s.board.At(to) == Door && s.cur.keys == 0 {
+		return false
+	}
 	return s.Left(to) > 0
 }
 
 func (s *State) enter(p Pos) {
 	s.cur.trail = append(s.cur.trail, p)
+	switch s.board.At(p) {
+	case Key:
+		s.cur.keys++
+	case Door:
+		s.cur.keys--
+	}
 	s.cur.left[p.Y*s.board.w+p.X]--
 	s.cur.remaining--
 }

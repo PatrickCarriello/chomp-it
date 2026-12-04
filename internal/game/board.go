@@ -39,6 +39,11 @@ const (
 	// Ice is crossed once; a player entering it keeps sliding the same way
 	// while the next cell can be entered (see State.Move).
 	Ice
+	// Key is crossed once; crossing it gives the player a key.
+	Key
+	// Door is crossed once, and only by a player holding a key, which
+	// crossing it uses up.
+	Door
 )
 
 // Teleports is the number of teleport pairs a board can have.
@@ -208,6 +213,17 @@ func (b *Board) Cells() int {
 	n := 0
 	for _, t := range b.tiles {
 		if t.Passes() > 0 {
+			n++
+		}
+	}
+	return n
+}
+
+// Count returns how many cells of b hold tile t.
+func (b *Board) Count(t Tile) int {
+	n := 0
+	for _, u := range b.tiles {
+		if u == t {
 			n++
 		}
 	}

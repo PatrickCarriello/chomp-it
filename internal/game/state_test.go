@@ -3,7 +3,8 @@ package game
 import "testing"
 
 // board builds a Board from rows: '#' wall, '.' floor, 'S' start, ' ' void,
-// '2' double, '>' '<' '^' 'v' arrows, 'a' to 'd' teleports, '~' ice.
+// '2' double, '>' '<' '^' 'v' arrows, 'a' to 'd' teleports, '~' ice,
+// 'k' key, 'D' door.
 func board(t *testing.T, rows ...string) *Board {
 	t.Helper()
 	var tiles [][]Tile
@@ -31,6 +32,10 @@ func board(t *testing.T, rows ...string) *Board {
 				row = append(row, ArrowDown)
 			case '~':
 				row = append(row, Ice)
+			case 'k':
+				row = append(row, Key)
+			case 'D':
+				row = append(row, Door)
 			case 'a', 'b', 'c', 'd':
 				row = append(row, TeleportA+Tile(c-'a'))
 			default:
@@ -388,5 +393,39 @@ func TestIceIntoTeleportStops(t *testing.T) {
 	move(t, s, Right)
 	if s.Player() != (Pos{5, 0}) {
 		t.Errorf("at %v, want 5,0 (out of the teleport, not sliding on)", s.Player())
+	}
+}
+
+func TestDoorNeedsAKeyAndUsesItUp(t *testing.T) {
+	s := NewState(board(t,
+		"DSk",
+		".#D",
+		"...",
+	))
+	if s.CanMove(Left) {
+		t.Fatal("door crossed without a key")
+	}
+	move(t, s, Right)
+	if s.Keys() != 1 {
+		t.Fatalf("Keys = %d after the key, want 1", s.Keys())
+	}
+	move(t, s, Down)
+	if s.Keys() != 0 {
+		t.Errorf("Keys = %d after the door, want 0", s.Keys())
+	}
+	move(t, s, Down, Left, Left, Up)
+	if s.CanMove(Up) || s.Status() != Stuck {
+		t.Errorf("second door crossed with no key left: status %v", s.Status())
+	}
+	if !s.Undo() || s.Keys() != 0 {
+		t.Errorf("Keys = %d after undo, want 0", s.Keys())
+	}
+}
+
+func TestIceStopsAtALockedDoor(t *testing.T) {
+	s := NewState(board(t, "S~~D.k"))
+	move(t, s, Right)
+	if s.Player() != (Pos{2, 0}) {
+		t.Errorf("at %v, want 2,0 (stopped by the door)", s.Player())
 	}
 }

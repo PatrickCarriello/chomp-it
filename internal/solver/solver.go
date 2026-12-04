@@ -5,7 +5,9 @@
 // direction of arrows, which only removes moves, so they stay necessary
 // conditions; double cells and teleports are taken into account. Ice only
 // forces where a move ends: the cells crossed still form a walk from cell
-// to neighbouring cell, which is all the pruning relies on. They must be revisited
+// to neighbouring cell, which is all the pruning relies on. Doors only
+// remove moves; a state is dropped once the keys held and left to pick up
+// cannot open the doors left. They must be revisited
 // whenever a new kind of cell (teleports, ice...) is added to the game.
 package solver
 
@@ -124,6 +126,19 @@ func viable(st *game.State) bool {
 	free := func(p game.Pos) bool { return st.Left(p) > 0 }
 	link := func(p game.Pos) bool { return p == player || free(p) }
 
+	keys, doors := st.Keys(), 0
+	for _, p := range cells(b, free) {
+		switch b.At(p) {
+		case game.Key:
+			keys++
+		case game.Door:
+			doors++
+		}
+	}
+	if keys < doors {
+		return false
+	}
+
 	deadEnds := 0
 	for _, p := range cells(b, free) {
 		q, teleport := b.Partner(p)
@@ -239,6 +254,9 @@ func Check(b *game.Board) error {
 		return fmt.Errorf("cells cut off from the start: %s", names(cutOff))
 	}
 
+	if keys, doors := b.Count(game.Key), b.Count(game.Door); keys < doors {
+		return fmt.Errorf("%d doors but only %d keys: each door uses up a key", doors, keys)
+	}
 	if err := checkParity(b); err != nil {
 		return err
 	}

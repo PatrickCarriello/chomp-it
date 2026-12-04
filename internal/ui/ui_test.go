@@ -408,3 +408,20 @@ func TestDrawIce(t *testing.T) {
 	f.press(right)
 	f.see("▓▓▓▓▓▓● ")
 }
+
+func TestDrawKeysAndDoors(t *testing.T) {
+	load := func() (*level.Level, error) {
+		return level.Parse("k.txt", "id: k\ntarget_time: 9\nhint: hint.keys\n---\nSkD.")
+	}
+	f := &fixture{t: t, clock: time.Unix(0, 0)}
+	app, err := NewLevelTester(load, save.Settings{Language: "en"}, func() time.Time { return f.clock })
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.app = app
+	f.see("Pick up a key", "Keys held: 0", "● ¤ ▐▌· ")
+	f.press(right)
+	f.see("Keys held: 1", "▓▓● ▐▌· ")
+	f.press(right)
+	f.see("Keys held: 0", "▓▓▓▓● · ")
+}

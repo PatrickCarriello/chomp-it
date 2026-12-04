@@ -30,6 +30,7 @@
   "play.time": "Tempo: %s",
   "play.undo.available": "Desfazer: disponível",
   "play.undo.used": "Desfazer: usado",
+  "play.keys": "Chaves na mão: %d",
   "play.hint": "Setas/WASD mover   U desfazer   R reiniciar   Esc pausar",
   "play.stuck": "Sem saída!",
   "play.stuck.hint_undo": "U desfazer   R reiniciar   Esc pausar",
@@ -66,5 +67,6 @@
   "hint.arrows": "Casas com seta só podem ser atravessadas no sentido da seta.",
   "hint.double": "Casas de diamante precisam ser atravessadas duas vezes.",
   "hint.teleport": "Casas com letra são teleportes: entre em uma e saia na outra.",
-  "hint.ice": "No gelo você desliza até algo te parar."
+  "hint.ice": "No gelo você desliza até algo te parar.",
+  "hint.keys": "Pegue uma chave para abrir uma porta. Cada porta gasta uma chave."
 }

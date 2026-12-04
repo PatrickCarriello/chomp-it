@@ -7,7 +7,8 @@
 // teleports, the walk steps onto a fresh cell and jumps to another fresh
 // cell elsewhere: the pair of cells becomes a teleport. Ice goes only where
 // the walk still works with sliding: where it goes straight on, or where it
-// turns because the cell ahead is a wall or already used up. Cells off
+// turns because the cell ahead is a wall or already used up. Keys and doors
+// go on the walk so that it always reaches a door holding a key. Cells off
 // the walk become walls. Arrows are placed on straight stretches of the
 // walk, pointing the way it goes, so the walk stays a solution. Drafts are
 // ranked hardest first: fewest solutions, then most junctions (cells with
@@ -18,6 +19,7 @@
 //	go run ./tools/levelgen -w 6 -h 6 -doubles 2 -n 3
 //	go run ./tools/levelgen -w 7 -h 6 -teleports 1 -n 3
 //	go run ./tools/levelgen -w 7 -h 6 -ice 4 -n 3
+//	go run ./tools/levelgen -w 7 -h 6 -keys 2 -n 3
 package main
 
 import (
@@ -36,9 +38,9 @@ import (
 )
 
 type config struct {
-	w, h, arrows, doubles, teleports, ice int
-	fill                                  float64
-	minSolutions                          int
+	w, h, arrows, doubles, teleports, ice, keys int
+	fill                                        float64
+	minSolutions                                int
 	// limit and maxNodes bound the search that measures each draft.
 	limit, maxNodes int
 }
@@ -51,6 +53,7 @@ func main() {
 	flag.IntVar(&c.arrows, "arrows", 0, "arrows to place")
 	flag.IntVar(&c.doubles, "doubles", 0, "double cells to allow (the walk crosses itself there)")
 	flag.IntVar(&c.ice, "ice", 0, "ice cells to place")
+	flag.IntVar(&c.keys, "keys", 0, "keys to place, with as many doors")
 	flag.IntVar(&c.teleports, "teleports", 0, fmt.Sprintf("teleport pairs to place (at most %d)", game.Teleports))
 	flag.IntVar(&c.minSolutions, "min-solutions", 1, "skip drafts with fewer solutions")
 	flag.IntVar(&c.limit, "limit", 200, "stop counting a draft's solutions at this many")
@@ -284,7 +287,7 @@ func walk(rng *rand.Rand, c config) (grid, bool) {
 			g.cells[p.Y][p.X] = rune('a' + k)
 		}
 	}
-	if placeIce(rng, g, path, dirs, c.ice) < c.ice {
+	if placeIce(rng, g, path, dirs, c.ice) < c.ice || !placeKeys(rng, g, path, c.keys) {
 		return grid{}, false
 	}
 	placeArrows(rng, g, path, dirs, c.arrows)
@@ -398,6 +401,36 @@ func placeIce(rng *rand.Rand, g grid, path []game.Pos, dirs []game.Dir, n int) i
 		g.cells[path[i].Y][path[i].X] = '~'
 	}
 	return len(spots)
+}
+
+// placeKeys puts n keys and n doors on plain cells of the walk, in an
+// order that always has a key in hand at each door. It returns false when
+// the walk has too few plain cells.
+func placeKeys(rng *rand.Rand, g grid, path []game.Pos, n int) bool {
+	var spots []int
+	for i := 1; i < len(path); i++ {
+		if p := path[i]; g.cells[p.Y][p.X] == '.' {
+			spots = append(spots, i)
+		}
+	}
+	if len(spots) < 2*n {
+		return false
+	}
+	rng.Shuffle(len(spots), func(i, j int) { spots[i], spots[j] = spots[j], spots[i] })
+	spots = spots[:2*n]
+	sort.Ints(spots)
+	keys, doors, held := n, n, 0
+	for _, i := range spots {
+		p := path[i]
+		if keys > 0 && (held == 0 || doors == 0 || rng.IntN(2) == 0) {
+			g.cells[p.Y][p.X] = 'k'
+			keys, held = keys-1, held+1
+		} else {
+			g.cells[p.Y][p.X] = 'D'
+			doors, held = doors-1, held-1
+		}
+	}
+	return true
 }
 
 // placeArrows puts up to n arrows on straight stretches of the walk,

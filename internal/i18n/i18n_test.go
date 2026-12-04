@@ -65,3 +65,13 @@ func TestDetect(t *testing.T) {
 		}
 	}
 }
+
+func TestMatch(t *testing.T) {
+	for locale, want := range map[string]string{
+		"pt-BR": "pt", "zh-Hans-CN": "zh", "de_DE.UTF-8": "de", "ja": "ja", "C": Fallback, "xx-YY": Fallback,
+	} {
+		if got := match(locale); got != want {
+			t.Errorf("match(%q) = %q, want %q", locale, got, want)
+		}
+	}
+}

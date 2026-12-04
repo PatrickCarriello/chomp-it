@@ -83,6 +83,16 @@ func (c *Catalog) T(key string, args ...any) string {
 	return s
 }
 
+// Keys returns every key, sorted.
+func Keys() []string {
+	keys := make([]string, 0, len(catalogs[Fallback]))
+	for k := range catalogs[Fallback] {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
 // Has reports whether key is defined (in English, which every language must
 // match).
 func Has(key string) bool {
@@ -91,22 +101,30 @@ func Has(key string) bool {
 }
 
 // Detect returns the supported language named by the environment
-// (LC_ALL, LC_MESSAGES, LANG, as on Unix: "pt_BR.UTF-8" means "pt"), or
+// (LC_ALL, LC_MESSAGES, LANG, as on Unix: "pt_BR.UTF-8" means "pt") or, if
+// none is set, by the system (the display language on Windows), or
 // Fallback.
 func Detect() string {
 	for _, v := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
-		val := os.Getenv(v)
-		if val == "" {
-			continue
+		if val := os.Getenv(v); val != "" {
+			return match(val) // the first variable set wins, as in POSIX
 		}
-		code := strings.ToLower(val)
-		if i := strings.IndexAny(code, "_.@-"); i >= 0 {
-			code = code[:i]
-		}
-		if _, ok := catalogs[code]; ok {
-			return code
-		}
-		return Fallback // the first variable set wins, as in POSIX
+	}
+	if val := systemLocale(); val != "" {
+		return match(val)
+	}
+	return Fallback
+}
+
+// match returns the supported language of a locale name such as
+// "pt_BR.UTF-8" or "pt-BR", or Fallback.
+func match(locale string) string {
+	code := strings.ToLower(locale)
+	if i := strings.IndexAny(code, "_.@-"); i >= 0 {
+		code = code[:i]
+	}
+	if _, ok := catalogs[code]; ok {
+		return code
 	}
 	return Fallback
 }

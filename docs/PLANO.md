@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-04 (mundo 10: as 100 fases da v1.0 estão prontas).
+> Última revisão: 2026-12-04 (10 idiomas).
 
 ## 1. Conceito
 
@@ -154,14 +154,16 @@ Distribuição proposta para a v1.0, em 10 "mundos" de 10 fases:
 
 ## 8. Idiomas
 
-Inglês, chinês (simplificado), hindi, espanhol, francês, árabe*, bengali, português, russo e japonês.
+Inglês, chinês (simplificado), hindi, espanhol, francês, alemão, bengali, português, russo e japonês ✅.
 
 - Os textos ficam em `internal/i18n/locales/<código>.json` embutidos no binário, com chaves como
   `menu.new_game`. Um teste garante que todo idioma tem exatamente as mesmas chaves do inglês.
-- O idioma vem do `$LANG` (ou da configuração do Windows) e pode ser trocado em Opções.
+- O idioma vem do `$LANG` (ou do idioma de exibição do Windows) e pode ser trocado em Opções.
+- Um teste garante que todos os textos, em todos os idiomas, cabem num terminal de 80×26 em todas as
+  telas e fases (e nas colunas do mapa).
 - Chinês e japonês têm largura dupla, tratada com `go-runewidth`.
-- \*Os terminais suportam mal o árabe (escrito da direita para a esquerda). Decidir entre manter com
-  layout simplificado ou trocar por alemão ou indonésio.
+- O árabe saiu da lista: os terminais mostram mal a escrita da direita para a esquerda. **Decidido:
+  alemão no lugar.**
 - Pedir revisão de falantes nativos antes da v1.0.
 
 ## 9. Stack técnica
@@ -302,7 +304,7 @@ Ubuntu importa os pacotes do Debian automaticamente para o *universe*.
 ## 12. Decisões em aberto
 
 - [ ] Fórmula final da pontuação (o peso do tempo em relação ao desfazer) e o cálculo do tempo-alvo.
-- [ ] Árabe ou outro idioma no lugar.
+- [x] Árabe ou outro idioma no lugar: **alemão**.
 - [x] Licença: **MIT**.
 - [ ] Visual: caracteres e cores do personagem, das casas, das pedras e de cada elemento.
 - [ ] Ordem dos mundos 2 a 9 (validar a sugestão atual nos playtests).

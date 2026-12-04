@@ -264,18 +264,18 @@ func TestOptions(t *testing.T) {
 		t.Fatalf("view is %T, want *options", f.app.view)
 	}
 	f.see("Language:  ◀ English ▶", "Action key:  ◀ Space ▶")
-	f.press(right)
-	f.see("Idioma:  ◀ Português ▶")
+	f.press(left) // languages cycle in code order: de comes before en
+	f.see("Sprache:  ◀ Deutsch ▶")
 	f.press(down, right)
 	if got := f.app.progress.Settings.ActionKey; got != save.ActionF {
 		t.Errorf("action key = %q", got)
 	}
-	f.see("Tecla de ação:  ◀ F ▶")
+	f.see("Aktionstaste:  ◀ F ▶")
 	if f.saves != 2 {
 		t.Errorf("saves = %d, want 2", f.saves)
 	}
 	f.press(esc)
-	f.see("Novo jogo")
+	f.see("Neues Spiel")
 }
 
 func TestQuitClosesAttempt(t *testing.T) {

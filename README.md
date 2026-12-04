@@ -25,6 +25,10 @@ but plan your path: each cell turns to stone as soon as you leave it.
 | `Enter` | Next level, after winning |
 | `Ctrl+C` | Quit at once |
 
+The game speaks English, Chinese (simplified), Hindi, Spanish, French, German,
+Bengali, Portuguese, Russian and Japanese. It follows `LANG` (or the Windows
+display language); change it in Options.
+
 Progress and settings are saved in `~/.config/chomp-it/save.json` on Linux,
 `%AppData%\chomp-it\save.json` on Windows and
 `~/Library/Application Support/chomp-it/save.json` on macOS.

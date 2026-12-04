@@ -36,6 +36,9 @@ Progress and settings are saved in `~/.config/chomp-it/save.json` on Linux,
 `%AppData%\chomp-it\save.json` on Windows and
 `~/Library/Application Support/chomp-it/save.json` on macOS.
 
+The manual page, [docs/chomp-it.6](docs/chomp-it.6), covers the rules,
+controls, files and options; read it with `man ./docs/chomp-it.6`.
+
 ## Build and run
 
 Requires Go 1.24 or later.

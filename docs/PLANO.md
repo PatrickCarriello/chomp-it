@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-04 (tela de ajuda).
+> Última revisão: 2026-12-04 (man page; Fase 5 concluída).
 
 ## 1. Conceito
 
@@ -261,7 +261,7 @@ Com mais de 100 fases e +50 por versão, as ferramentas viram prioridade:
 | **2. Telas e progresso** ✅ | Menu, mapa por mundos, save, opções (tecla de ação, idioma), relógio duplo, pontuação, i18n com pt e en |
 | **3. Ferramentas** ✅ | Parser final, solver e lint de fases no CI, modo `--play` |
 | **4. Protótipo v0.x** ✅ | 20 fases (mundo 1 + mundo 2 + começo do 3), playtest aprovado |
-| **5. Conteúdo v1.0** 🚧 | Elementos 3 a 8 implementados, 100 fases, 10 idiomas, ajuda e legenda, man page. Um PR por elemento (com o seu mundo de 10 fases), depois idiomas, ajuda e man page |
+| **5. Conteúdo v1.0** ✅ | Elementos 3 a 8 implementados, 100 fases, 10 idiomas, ajuda e legenda, man page. Um PR por elemento (com o seu mundo de 10 fases), depois idiomas, ajuda e man page |
 | **6. Polimento** | Fallback para 16 cores, respeito a `NO_COLOR`, `--version`, `--help`, `--reset-progress` |
 | **7. Distribuição rápida** | §11.A |
 | **8. Repositórios oficiais** | §11.B |

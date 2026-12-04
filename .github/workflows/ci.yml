@@ -27,6 +27,45 @@ jobs:
       - name: go mod tidy
         run: go mod tidy -diff
 
+  # Builds every release package without publishing it, and checks them.
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --snapshot --clean
+      - name: Check packages
+        run: |
+          ls -l dist/*.tar.gz dist/*.zip dist/*.deb dist/appimage/*.AppImage
+          test "$(ls dist/*.tar.gz | wc -l)" = 4
+          test "$(ls dist/*.zip | wc -l)" = 2
+          test "$(ls dist/*.deb | wc -l)" = 2
+          test "$(ls dist/appimage/*.AppImage | wc -l)" = 2
+          deb=$(ls dist/*_amd64.deb)
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb"
+          sudo dpkg -i "$deb"
+          /usr/games/chomp-it --version
+          man -w chomp-it
+          APPIMAGE_EXTRACT_AND_RUN=1 dist/appimage/*_x86_64.AppImage --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.deb
+            dist/appimage/*.AppImage
+            dist/checksums.txt
+          retention-days: 7
+
   test:
     strategy:
       fail-fast: false

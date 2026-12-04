@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-04 (temas de cores, `NO_COLOR` e `--reset-progress`; Fase 6 concluída).
+> Última revisão: 2026-12-04 (Homebrew, Scoop e winget configurados; `checksums.txt` assinado).
 
 ## 1. Conceito
 
@@ -275,13 +275,16 @@ Todos a partir do GoReleaser, disparado pela criação de uma tag `vX.Y.Z`:
 
 | Canal | Comando do usuário |
 |---|---|
-| GitHub Releases ✅ | download de `.tar.gz` (Linux e macOS), `.zip` (Windows), `.deb` e AppImage, para `amd64` e `arm64` |
+| GitHub Releases ✅ | download de `.tar.gz` (Linux e macOS), `.zip` (Windows), `.deb` e AppImage, para `amd64` e `arm64`; `checksums.txt` assinado com cosign |
 | **Snap Store** (loja oficial do Ubuntu) | `sudo snap install chomp-it` |
 | PPA no Launchpad | `sudo add-apt-repository ppa:<usuario>/chomp-it && sudo apt install chomp-it` |
-| Homebrew (macOS e Linux) | `brew install <tap>/chomp-it` |
+| Homebrew (macOS e Linux) ⚙️ | `brew install PatrickCarriello/tap/chomp-it` |
 | AUR (Arch) | `yay -S chomp-it` |
-| **winget** (oficial da Microsoft) | `winget install chomp-it` (via PR em `microsoft/winget-pkgs`) |
-| Scoop (Windows) | `scoop install chomp-it` |
+| **winget** (oficial da Microsoft) ⚙️ | `winget install PatrickCarriello.ChompIt` (via PR em `microsoft/winget-pkgs`) |
+| Scoop (Windows) ⚙️ | `scoop install chomp-it`, depois de adicionar o bucket |
+
+⚙️ = configurado no GoReleaser; publica quando o segredo `PACKAGES_TOKEN` e os repositórios
+existirem (ver `docs/RELEASING.md`).
 
 No Windows, um `.exe` sem assinatura pode disparar o aviso do SmartScreen. A assinatura de código é
 opcional e paga.

@@ -82,12 +82,8 @@ Releases are built by [GoReleaser](https://goreleaser.com) from
 (`amd64` and `arm64`), `.deb` packages and AppImages
 ([packaging/appimage.sh](packaging/appimage.sh)). CI builds them all on every
 pull request (the `packages` artifact) without publishing them. Pushing a tag
-publishes a GitHub release:
-
-```sh
-git tag v1.0.0
-git push origin v1.0.0
-```
+publishes a GitHub release, with a signed `checksums.txt`, and can also publish
+to Homebrew, Scoop and winget: see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Levels
 

@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: write
+  # Lets cosign sign checksums.txt with this workflow's identity.
+  id-token: write
 
 jobs:
   release:
@@ -19,9 +21,13 @@ jobs:
           go-version-file: go.mod
       - name: Test
         run: go test ./...
+      - uses: sigstore/cosign-installer@v3
       - uses: goreleaser/goreleaser-action@v6
         with:
           version: "~> v2"
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Publishes to Homebrew, Scoop and winget; skipped when unset.
+          # See docs/RELEASING.md.
+          PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}

@@ -21,6 +21,8 @@
 //	'~'  ice (crossed once; the player slides across it)
 //	'k'  key (crossed once; gives a key)
 //	'D'  door (crossed once; needs a key, which it uses up)
+//	'o'  button (crossed once; flips every gate)
+//	'G' 'g'  gate, closed or open at the start (crossed once, while open)
 //
 // Short rows are padded with void. Lines starting with ';' in the header are
 // comments.
@@ -87,6 +89,9 @@ var tiles = map[rune]game.Tile{
 	'~': game.Ice,
 	'k': game.Key,
 	'D': game.Door,
+	'o': game.Button,
+	'G': game.GateClosed,
+	'g': game.GateOpen,
 }
 
 // Parse reads one level file. name is used only in error messages.

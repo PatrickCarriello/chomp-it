@@ -4,7 +4,7 @@ import "testing"
 
 // board builds a Board from rows: '#' wall, '.' floor, 'S' start, ' ' void,
 // '2' double, '>' '<' '^' 'v' arrows, 'a' to 'd' teleports, '~' ice,
-// 'k' key, 'D' door.
+// 'k' key, 'D' door, 'o' button, 'G' 'g' closed and open gates.
 func board(t *testing.T, rows ...string) *Board {
 	t.Helper()
 	var tiles [][]Tile
@@ -36,6 +36,12 @@ func board(t *testing.T, rows ...string) *Board {
 				row = append(row, Key)
 			case 'D':
 				row = append(row, Door)
+			case 'o':
+				row = append(row, Button)
+			case 'G':
+				row = append(row, GateClosed)
+			case 'g':
+				row = append(row, GateOpen)
 			case 'a', 'b', 'c', 'd':
 				row = append(row, TeleportA+Tile(c-'a'))
 			default:
@@ -427,5 +433,35 @@ func TestIceStopsAtALockedDoor(t *testing.T) {
 	move(t, s, Right)
 	if s.Player() != (Pos{2, 0}) {
 		t.Errorf("at %v, want 2,0 (stopped by the door)", s.Player())
+	}
+}
+
+func TestButtonFlipsEveryGate(t *testing.T) {
+	s := NewState(board(t,
+		"GSog",
+		".##.",
+		"....",
+	))
+	if s.CanMove(Left) || !s.Open(Pos{3, 0}) {
+		t.Fatal("at the start the closed gate must be shut and the open one open")
+	}
+	move(t, s, Right)
+	if !s.Open(Pos{0, 0}) || s.Open(Pos{3, 0}) || s.CanMove(Right) {
+		t.Fatal("the button must open the closed gate and close the open one")
+	}
+	if !s.Undo() || s.Open(Pos{0, 0}) || !s.Open(Pos{3, 0}) {
+		t.Error("undo must flip the gates back")
+	}
+}
+
+func TestGatesWin(t *testing.T) {
+	// Through the open gate, onto the button, through the gate it opened.
+	s := NewState(board(t,
+		"SgoG",
+		"....",
+	))
+	move(t, s, Right, Right, Right, Down, Left, Left, Left)
+	if s.Status() != Won {
+		t.Errorf("Status = %v, want Won", s.Status())
 	}
 }

@@ -68,5 +68,6 @@
   "hint.double": "Casas de diamante precisam ser atravessadas duas vezes.",
   "hint.teleport": "Casas com letra são teleportes: entre em uma e saia na outra.",
   "hint.ice": "No gelo você desliza até algo te parar.",
-  "hint.keys": "Pegue uma chave para abrir uma porta. Cada porta gasta uma chave."
+  "hint.keys": "Pegue uma chave para abrir uma porta. Cada porta gasta uma chave.",
+  "hint.buttons": "O botão abre as grades fechadas e fecha as abertas."
 }

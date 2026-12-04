@@ -425,3 +425,18 @@ func TestDrawKeysAndDoors(t *testing.T) {
 	f.press(right)
 	f.see("Keys held: 0", "▓▓▓▓● · ")
 }
+
+func TestDrawButtonsAndGates(t *testing.T) {
+	load := func() (*level.Level, error) {
+		return level.Parse("g.txt", "id: g\ntarget_time: 9\nhint: hint.buttons\n---\nSgoG\n....")
+	}
+	f := &fixture{t: t, clock: time.Unix(0, 0)}
+	app, err := NewLevelTester(load, save.Settings{Language: "en"}, func() time.Time { return f.clock })
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.app = app
+	f.see("A button opens", "● ╎ ⊙ ╪╪")
+	f.press(right, right)
+	f.see("▓▓▓▓● ╎ ")
+}

@@ -233,6 +233,24 @@ func isConfirm(ev *tcell.EventKey) bool {
 
 func isBack(ev *tcell.EventKey) bool { return ev.Key() == tcell.KeyEscape }
 
+// actionKeyName is the action key as shown to the player.
+func (a *App) actionKeyName() string {
+	switch k := a.progress.Settings.ActionKey; k {
+	case save.ActionF, save.ActionZ:
+		return string(k[0] - 'a' + 'A')
+	}
+	return a.tr.T("key.space") // the default, also for an unset key
+}
+
+// isAction reports whether ev is the action key the player chose.
+func (a *App) isAction(ev *tcell.EventKey) bool {
+	switch k := a.progress.Settings.ActionKey; k {
+	case save.ActionF, save.ActionZ:
+		return runeIs(ev, rune(k[0]))
+	}
+	return ev.Key() == tcell.KeyRune && ev.Rune() == ' '
+}
+
 // runeIs reports whether ev is the letter r, in either case.
 func runeIs(ev *tcell.EventKey, r rune) bool {
 	if ev.Key() != tcell.KeyRune {

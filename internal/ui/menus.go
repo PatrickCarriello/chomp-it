@@ -141,7 +141,7 @@ func (v *options) draw(c *canvas) {
 	c.center(y, tr.T("options.title"), styleTitle)
 	rows := []string{
 		tr.T("options.language") + ":  ◀ " + tr.T("language.name") + " ▶",
-		tr.T("options.action_key") + ":  ◀ " + v.actionKeyName() + " ▶",
+		tr.T("options.action_key") + ":  ◀ " + v.app.actionKeyName() + " ▶",
 		tr.T("options.back"),
 	}
 	for i, r := range rows {
@@ -152,13 +152,6 @@ func (v *options) draw(c *canvas) {
 		c.center(y+2+i, "  "+r+"  ", st)
 	}
 	c.center(y+2+optionRows+1, tr.T("options.hint"), styleHint)
-}
-
-func (v *options) actionKeyName() string {
-	if k := v.app.progress.Settings.ActionKey; k != save.ActionSpace {
-		return string(k[0] - 'a' + 'A')
-	}
-	return v.app.tr.T("key.space")
 }
 
 func (v *options) key(ev *tcell.EventKey) {

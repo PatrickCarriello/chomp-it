@@ -25,9 +25,9 @@ func TestSolveReplays(t *testing.T) {
 		t.Fatal("no solution found")
 	}
 	s := game.NewState(b)
-	for _, d := range sol {
-		if !s.Move(d) {
-			t.Fatalf("solution move %v refused", d)
+	for _, a := range sol {
+		if !s.Act(a) {
+			t.Fatalf("solution action %v refused", a)
 		}
 	}
 	if s.Status() != game.Won {
@@ -91,12 +91,10 @@ func bruteCount(s *game.State) int {
 		return 1
 	}
 	n := 0
-	for _, d := range game.Dirs {
-		if s.CanMove(d) {
-			next := s.Clone()
-			next.Move(d)
-			n += bruteCount(next)
-		}
+	for _, a := range s.Actions() {
+		next := s.Clone()
+		next.Act(a)
+		n += bruteCount(next)
 	}
 	return n
 }
@@ -107,14 +105,14 @@ func bruteCount(s *game.State) int {
 func TestPruningKeepsEverySolution(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 2))
 	// Solvable boards seen with each element, to be sure the test covers it.
-	solvedWith := map[string]int{"a": 0, "~": 0, "D": 0, "G": 0}
+	solvedWith := map[string]int{"a": 0, "~": 0, "D": 0, "G": 0, "j": 0}
 	for i := range 10000 {
 		w, h := 2+rng.IntN(4), 2+rng.IntN(3)
 		rows := make([]string, h)
 		for y := range rows {
 			var sb strings.Builder
 			for range w {
-				sb.WriteByte(".......#2><^v~~~kkDDooGg"[rng.IntN(24)])
+				sb.WriteByte(".......#2><^v~~~kkDDooGgjj"[rng.IntN(26)])
 			}
 			rows[y] = sb.String()
 		}

@@ -8,8 +8,10 @@
 // to neighbouring cell, which is all the pruning relies on. Doors only
 // remove moves; a state is dropped once the keys held and left to pick up
 // cannot open the doors left, or once a gate left is closed with no
-// button left to open it. They must be revisited
-// whenever a new kind of cell (teleports, ice...) is added to the game.
+// button left to open it. While a jump may still be used, a cell also
+// counts as linked to the cells two steps away in a straight line, and the
+// parity check is skipped (a jump keeps the colour). The pruning must be
+// revisited whenever a new kind of cell or power is added to the game.
 package solver
 
 import (
@@ -30,8 +32,8 @@ type Options struct {
 
 // Result is the outcome of a search.
 type Result struct {
-	// Solution is the first winning move sequence found, nil if none.
-	Solution []game.Dir
+	// Solution is the first winning action sequence found, nil if none.
+	Solution []game.Action
 	// Solutions counts the solutions found, up to Options.Limit.
 	Solutions int
 	// Nodes is the number of states visited.
@@ -52,7 +54,7 @@ func Search(b *game.Board, opts Options) Result {
 	s := &search{opts: opts, res: Result{Complete: true}}
 	st := game.NewState(b)
 	if st.Status() == game.Won {
-		s.res.Solution, s.res.Solutions = []game.Dir{}, 1
+		s.res.Solution, s.res.Solutions = []game.Action{}, 1
 		return s.res
 	}
 	if Check(b) == nil {
@@ -61,8 +63,8 @@ func Search(b *game.Board, opts Options) Result {
 	return s.res
 }
 
-// Solve returns one winning move sequence for b, or nil if there is none.
-func Solve(b *game.Board) []game.Dir {
+// Solve returns one winning action sequence for b, or nil if there is none.
+func Solve(b *game.Board) []game.Action {
 	return Search(b, Options{}).Solution
 }
 
@@ -75,23 +77,20 @@ func Count(b *game.Board, limit int) int {
 type search struct {
 	opts Options
 	res  Result
-	path []game.Dir
+	path []game.Action
 }
 
 // walk returns true when the search must stop.
 func (s *search) walk(st *game.State) bool {
-	for _, d := range game.Dirs {
-		if !st.CanMove(d) {
-			continue
-		}
+	for _, a := range st.Actions() {
 		s.res.Nodes++
 		if s.opts.MaxNodes > 0 && s.res.Nodes > s.opts.MaxNodes {
 			s.res.Complete = false
 			return true
 		}
 		next := st.Clone()
-		next.Move(d)
-		s.path = append(s.path, d)
+		next.Act(a)
+		s.path = append(s.path, a)
 		if s.explore(next) {
 			return true
 		}
@@ -105,7 +104,7 @@ func (s *search) explore(st *game.State) (stop bool) {
 	switch {
 	case st.Status() == game.Won:
 		if s.res.Solution == nil {
-			s.res.Solution = append([]game.Dir{}, s.path...)
+			s.res.Solution = append([]game.Action{}, s.path...)
 		}
 		s.res.Solutions++
 		return s.res.Solutions >= s.opts.Limit
@@ -127,9 +126,11 @@ func viable(st *game.State) bool {
 	free := func(p game.Pos) bool { return st.Left(p) > 0 }
 	link := func(p game.Pos) bool { return p == player || free(p) }
 
-	keys, doors, buttons, shut := st.Keys(), 0, 0, 0
+	keys, doors, buttons, shut, jumps := st.Keys(), 0, 0, 0, st.Powers(game.Jump)
 	for _, p := range cells(b, free) {
 		switch b.At(p) {
+		case game.JumpItem:
+			jumps++
 		case game.Key:
 			keys++
 		case game.Door:
@@ -145,6 +146,7 @@ func viable(st *game.State) bool {
 	if keys < doors || buttons == 0 && shut > 0 {
 		return false
 	}
+	g := graph{b, jumps > 0}
 
 	deadEnds := 0
 	for _, p := range cells(b, free) {
@@ -152,7 +154,7 @@ func viable(st *game.State) bool {
 		if teleport && !before(p, q) {
 			continue // the pair was handled at its first end
 		}
-		n := links(b, p, link)
+		n := g.links(p, link)
 		if len(n) == 0 {
 			return false
 		}
@@ -165,20 +167,42 @@ func viable(st *game.State) bool {
 	}
 	// The player's own cell may still be free (a double); region leaves it out.
 	others := func(p game.Pos) bool { return p != player && free(p) }
-	return len(cells(b, region(b, player, free))) == len(cells(b, others))
+	return len(cells(b, g.region(player, free))) == len(cells(b, others))
 }
 
-// links lists the cells next to p for which ok holds; for a teleport, next
-// to either end of the pair.
-func links(b *game.Board, p game.Pos, ok func(game.Pos) bool) []game.Pos {
-	q, teleport := b.Partner(p)
+// graph tells which cells a move can link. With jumps, a cell is also
+// linked to the cells two steps away in a straight line, over any cell of
+// the board.
+type graph struct {
+	b     *game.Board
+	jumps bool
+}
+
+// next lists the cells one move away from p (ignoring teleports) for which
+// ok holds.
+func (g graph) next(p game.Pos, ok func(game.Pos) bool) []game.Pos {
+	out := neighbours(p, ok)
+	if g.jumps {
+		for _, d := range game.Dirs {
+			if over := p.Add(d); g.b.At(over) != game.Void && ok(over.Add(d)) {
+				out = append(out, over.Add(d))
+			}
+		}
+	}
+	return out
+}
+
+// links lists the cells linked to p for which ok holds; for a teleport,
+// linked to either end of the pair.
+func (g graph) links(p game.Pos, ok func(game.Pos) bool) []game.Pos {
+	q, teleport := g.b.Partner(p)
 	if !teleport {
-		return neighbours(p, ok)
+		return g.next(p, ok)
 	}
 	var out []game.Pos
 	seen := map[game.Pos]bool{p: true, q: true}
 	for _, end := range [2]game.Pos{p, q} {
-		for _, n := range neighbours(end, ok) {
+		for _, n := range g.next(end, ok) {
 			if !seen[n] {
 				seen[n] = true
 				out = append(out, n)
@@ -225,17 +249,18 @@ func cells(b *game.Board, ok func(game.Pos) bool) []game.Pos {
 	return out
 }
 
-// region returns a test for the cells reachable from start by stepping only
-// on cells for which ok holds (start itself excluded). A teleport leads to
+// region returns a test for the cells reachable from start by moving only
+// onto cells for which ok holds (start itself excluded). A teleport leads to
 // its partner as well as to its neighbours.
-func region(b *game.Board, start game.Pos, ok func(game.Pos) bool) func(game.Pos) bool {
+func (g graph) region(start game.Pos, ok func(game.Pos) bool) func(game.Pos) bool {
+	b := g.b
 	w := b.Width()
 	seen := make([]bool, w*b.Height())
 	seen[start.Y*w+start.X] = true
 	for stack := []game.Pos{start}; len(stack) > 0; {
 		p := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
-		next := neighbours(p, func(q game.Pos) bool { return b.In(q) })
+		next := g.next(p, b.In)
 		if q, ok := b.Partner(p); ok && p != start {
 			next = append(next, q)
 		}
@@ -254,8 +279,9 @@ func region(b *game.Board, start game.Pos, ok func(game.Pos) bool) func(game.Pos
 func Check(b *game.Board) error {
 	start := b.Start()
 	cell := func(p game.Pos) bool { return b.At(p).Passes() > 0 }
+	g := graph{b, b.Count(game.JumpItem) > 0}
 
-	reached := region(b, start, cell)
+	reached := g.region(start, cell)
 	cutOff := cells(b, func(p game.Pos) bool { return cell(p) && p != start && !reached(p) })
 	if len(cutOff) > 0 {
 		return fmt.Errorf("cells cut off from the start: %s", names(cutOff))
@@ -267,8 +293,10 @@ func Check(b *game.Board) error {
 	if b.Count(game.Button) == 0 && b.Count(game.GateClosed) > 0 {
 		return fmt.Errorf("closed gates but no button to open them")
 	}
-	if err := checkParity(b); err != nil {
-		return err
+	if !g.jumps {
+		if err := checkParity(b); err != nil {
+			return err
+		}
 	}
 
 	// A single cell whose only neighbour cannot be crossed twice must end
@@ -282,7 +310,7 @@ func Check(b *game.Board) error {
 		if teleport && !before(p, q) {
 			return false
 		}
-		n := links(b, p, cell)
+		n := g.links(p, cell)
 		return len(n) == 1 && b.At(n[0]).Passes() < 2
 	}
 	if deadEnds := cells(b, deadEnd); len(deadEnds) > 1 {

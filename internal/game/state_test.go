@@ -4,7 +4,8 @@ import "testing"
 
 // board builds a Board from rows: '#' wall, '.' floor, 'S' start, ' ' void,
 // '2' double, '>' '<' '^' 'v' arrows, 'a' to 'd' teleports, '~' ice,
-// 'k' key, 'D' door, 'o' button, 'G' 'g' closed and open gates.
+// 'k' key, 'D' door, 'o' button, 'G' 'g' closed and open gates,
+// 'j' jump item.
 func board(t *testing.T, rows ...string) *Board {
 	t.Helper()
 	var tiles [][]Tile
@@ -42,6 +43,8 @@ func board(t *testing.T, rows ...string) *Board {
 				row = append(row, GateClosed)
 			case 'g':
 				row = append(row, GateOpen)
+			case 'j':
+				row = append(row, JumpItem)
 			case 'a', 'b', 'c', 'd':
 				row = append(row, TeleportA+Tile(c-'a'))
 			default:
@@ -461,6 +464,68 @@ func TestGatesWin(t *testing.T) {
 		"....",
 	))
 	move(t, s, Right, Right, Right, Down, Left, Left, Left)
+	if s.Status() != Won {
+		t.Errorf("Status = %v, want Won", s.Status())
+	}
+}
+
+func TestJumpGoesOverACellAndUsesUpAJump(t *testing.T) {
+	s := NewState(board(t,
+		"Sj#..",
+		"#####",
+	))
+	jump := Action{Jump, Right}
+	if s.CanAct(jump) {
+		t.Fatal("jumped without a jump")
+	}
+	move(t, s, Right)
+	if s.Powers(Jump) != 1 {
+		t.Fatalf("Powers(Jump) = %d, want 1", s.Powers(Jump))
+	}
+	if !s.Act(jump) || s.Player() != (Pos{3, 0}) || s.Powers(Jump) != 0 || s.Moves() != 2 {
+		t.Fatalf("after the jump: at %v with %d jumps, %d moves", s.Player(), s.Powers(Jump), s.Moves())
+	}
+	if !s.Undo() || s.Player() != (Pos{1, 0}) || s.Powers(Jump) != 1 {
+		t.Errorf("undo: at %v with %d jumps", s.Player(), s.Powers(Jump))
+	}
+}
+
+func TestJumpRules(t *testing.T) {
+	s := NewState(board(t,
+		"j.S. .",
+		"#.#.#.",
+		"..<...",
+	))
+	move(t, s, Left, Left) // pick the jump up at 0,0
+	cases := map[Dir]string{Up: "off the board", Right: "onto stone (the start)"}
+	for d, why := range cases {
+		if s.CanAct(Action{Jump, d}) {
+			t.Errorf("jump %v allowed: %s", d, why)
+		}
+	}
+	if !s.CanAct(Action{Jump, Down}) {
+		t.Error("jump over a wall onto a free cell refused")
+	}
+}
+
+func TestNoJumpOverTheVoid(t *testing.T) {
+	s := NewState(board(t, "Sj ."))
+	move(t, s, Right)
+	if s.CanAct(Action{Jump, Right}) || s.Status() != Stuck {
+		t.Errorf("jumped over the void (status %v)", s.Status())
+	}
+}
+
+func TestJumpOnlyWayOutIsNotStuck(t *testing.T) {
+	s := NewState(board(t, "Sj#."))
+	move(t, s, Right)
+	if s.Status() != Playing {
+		t.Fatalf("Status = %v, want Playing: the jump is a way out", s.Status())
+	}
+	if got := s.Actions(); len(got) != 1 || got[0] != (Action{Jump, Right}) {
+		t.Errorf("Actions = %v", got)
+	}
+	s.Act(Action{Jump, Right})
 	if s.Status() != Won {
 		t.Errorf("Status = %v, want Won", s.Status())
 	}

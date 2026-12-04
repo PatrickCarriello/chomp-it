@@ -31,6 +31,9 @@
   "play.undo.available": "Undo: available",
   "play.undo.used": "Undo: used",
   "play.keys": "Keys held: %d",
+  "play.jumps": "Jumps: %d",
+  "play.hint_power": "Arrows/WASD move   %s power   U undo   R restart   Esc pause",
+  "play.aim.jump": "Jump: pick a direction   Esc cancel",
   "play.hint": "Arrows/WASD move   U undo   R restart   Esc pause",
   "play.stuck": "No way out!",
   "play.stuck.hint_undo": "U undo   R restart   Esc pause",
@@ -69,5 +72,6 @@
   "hint.teleport": "Letter cells are teleports: step on one to come out at the other.",
   "hint.ice": "On ice you slide until something stops you.",
   "hint.keys": "Pick up a key to open a door. Each door uses up one key.",
-  "hint.buttons": "A button opens the closed gates and closes the open ones."
+  "hint.buttons": "A button opens the closed gates and closes the open ones.",
+  "hint.jump": "Pick up ↷ to get a jump: press the action key, then a direction."
 }

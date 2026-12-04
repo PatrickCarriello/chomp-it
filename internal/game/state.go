@@ -12,6 +12,32 @@ const (
 	Stuck
 )
 
+// Power is a special move, granted by items picked up in the level.
+type Power uint8
+
+const (
+	// Walk is the ordinary move, which needs no power.
+	Walk Power = iota
+	// Jump goes over the next cell, whatever it is (but not off the
+	// board), and lands on the one after it.
+	Jump
+	powerKinds
+)
+
+// Action is one move of the player: a walk or the use of a power, in a
+// direction.
+type Action struct {
+	Power Power
+	Dir   Dir
+}
+
+func (a Action) String() string {
+	if a.Power == Jump {
+		return "jump " + a.Dir.String()
+	}
+	return a.Dir.String()
+}
+
 // snapshot is the mutable part of a State, kept to support undo. Copying it
 // whole keeps undo correct as new tile kinds add more state.
 type snapshot struct {
@@ -23,6 +49,8 @@ type snapshot struct {
 	status    Status
 	// keys is how many keys the player holds.
 	keys int
+	// powers counts the uses of each power the player holds.
+	powers [powerKinds]int
 	// flipped is true when the gates are the other way round from the
 	// start (an odd number of buttons pressed).
 	flipped bool
@@ -98,23 +126,75 @@ func (s *State) Status() Status { return s.cur.status }
 func (s *State) UndoUsed() bool { return s.undoUsed }
 
 // CanMove reports whether moving in d is legal right now.
-func (s *State) CanMove(d Dir) bool {
-	return s.cur.status == Playing && s.legal(d)
+func (s *State) CanMove(d Dir) bool { return s.CanAct(Action{Walk, d}) }
+
+// Move walks one cell in d: see Act.
+func (s *State) Move(d Dir) bool { return s.Act(Action{Walk, d}) }
+
+// Powers returns how many uses of power p the player holds.
+func (s *State) Powers(p Power) int { return s.cur.powers[p] }
+
+// CanAct reports whether a is legal right now.
+func (s *State) CanAct(a Action) bool {
+	return s.cur.status == Playing && s.allowed(a)
 }
 
-// Move moves the player one cell in d. A cell turns to stone once crossed as
-// many times as it requires. Entering a teleport moves the player on to the
-// other end of the pair, which is crossed too. On ice the player keeps
-// sliding in d, crossing each cell, until the next cell cannot be entered
-// or the player reaches a cell that is not ice; the whole slide is one
-// move. It returns false, changing nothing, if the move is not legal.
-func (s *State) Move(d Dir) bool {
-	if !s.CanMove(d) {
+// allowed applies the rules for a, whatever the status.
+func (s *State) allowed(a Action) bool {
+	switch a.Power {
+	case Walk:
+		return s.legal(a.Dir)
+	case Jump:
+		over := s.cur.player.Add(a.Dir)
+		return s.cur.powers[Jump] > 0 && s.canLeave(a.Dir) && s.board.At(over) != Void &&
+			s.canEnter(over.Add(a.Dir), a.Dir)
+	}
+	return false
+}
+
+// Actions lists the actions legal right now.
+func (s *State) Actions() []Action {
+	if s.cur.status != Playing {
+		return nil
+	}
+	return s.allowedActions()
+}
+
+func (s *State) allowedActions() []Action {
+	var out []Action
+	for p := range powerKinds {
+		if p != Walk && s.cur.powers[p] == 0 {
+			continue
+		}
+		for _, d := range Dirs {
+			if a := (Action{p, d}); s.allowed(a) {
+				out = append(out, a)
+			}
+		}
+	}
+	return out
+}
+
+// Act plays a: it moves the player one cell in a.Dir, or two with a jump,
+// which uses up one jump and does not cross the cell jumped over. A cell
+// turns to stone once crossed as many times as it requires. Entering a
+// teleport moves the player on to the other end of the pair, which is
+// crossed too. On ice the player keeps sliding in the same direction,
+// crossing each cell, until the next cell cannot be entered or the player
+// reaches a cell that is not ice; the whole slide is one move. It returns
+// false, changing nothing, if a is not legal.
+func (s *State) Act(a Action) bool {
+	if !s.CanAct(a) {
 		return false
 	}
 	prev := s.cur.clone()
 	s.prev = &prev
 	s.cur.trail = nil
+	d := a.Dir
+	if a.Power == Jump {
+		s.cur.powers[Jump]--
+		s.cur.player = s.cur.player.Add(d)
+	}
 	for {
 		s.step(d)
 		if s.board.At(s.cur.player) != Ice || !s.legal(d) {
@@ -185,13 +265,20 @@ func (s *State) Clone() *State {
 	return &c
 }
 
-// legal applies the movement rules, whatever the status.
+// legal applies the walking rules, whatever the status.
 func (s *State) legal(d Dir) bool {
-	from := s.cur.player
-	if a, ok := s.board.At(from).Arrow(); ok && a != d {
-		return false // an arrow is left only in its direction
-	}
-	to := from.Add(d)
+	return s.canLeave(d) && s.canEnter(s.cur.player.Add(d), d)
+}
+
+// canLeave reports whether the player may leave its cell going d: an arrow
+// is left only in its direction.
+func (s *State) canLeave(d Dir) bool {
+	a, ok := s.board.At(s.cur.player).Arrow()
+	return !ok || a == d
+}
+
+// canEnter reports whether the cell to may be entered going d.
+func (s *State) canEnter(to Pos, d Dir) bool {
 	if a, ok := s.board.At(to).Arrow(); ok && a != d {
 		return false // an arrow is entered only in its direction
 	}
@@ -217,6 +304,8 @@ func (s *State) enter(p Pos) {
 		s.cur.keys--
 	case Button:
 		s.cur.flipped = !s.cur.flipped
+	case JumpItem:
+		s.cur.powers[Jump]++
 	}
 	s.cur.left[p.Y*s.board.w+p.X]--
 	s.cur.remaining--
@@ -239,5 +328,5 @@ func (s *State) hasMove() bool {
 			return true
 		}
 	}
-	return false
+	return len(s.allowedActions()) > 0
 }

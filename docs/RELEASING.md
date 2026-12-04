@@ -34,8 +34,9 @@ publishing or signing.
 3. Create a classic personal access token with the `public_repo` scope at
    <https://github.com/settings/tokens>. A fine-grained token cannot open the
    pull request to `microsoft/winget-pkgs`.
-4. Add it to this repository as an Actions secret named `PACKAGES_TOKEN`
-   (Settings → Secrets and variables → Actions).
+4. Add it as an Actions secret named `PACKAGES_TOKEN` to the **chomp-it**
+   repository, where the release workflow runs (Settings → Secrets and
+   variables → Actions), not to the three repositories above.
 
 The next release then also publishes to those channels. Players install with:
 

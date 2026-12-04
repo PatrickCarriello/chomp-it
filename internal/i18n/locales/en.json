@@ -6,6 +6,7 @@
   "menu.continue": "Continue",
   "menu.map": "Level map",
   "menu.options": "Options",
+  "menu.help": "Help",
   "menu.quit": "Quit",
   "menu.hint": "↑↓ choose   Enter select",
 
@@ -45,6 +46,7 @@
   "pause.title": "Paused",
   "pause.continue": "Continue",
   "pause.restart": "Restart level",
+  "pause.help": "Help",
   "pause.map": "Level map",
   "pause.main_menu": "Main menu",
 
@@ -69,6 +71,24 @@
 
   "error.terminal_small": "Enlarge the terminal to %dx%d (now %dx%d)",
   "error.save_failed": "Could not save your progress",
+
+  "help.title": "What you see on the board",
+  "help.more": "More appear as you go on.",
+  "help.hint": "Esc back",
+  "legend.player": "You",
+  "legend.floor": "Cell: cross it once",
+  "legend.stone": "Stone: already crossed",
+  "legend.wall": "Wall",
+  "legend.double": "Double cell: cross it twice (it cracks the first time)",
+  "legend.arrow": "Arrow: cross it only the way it points",
+  "legend.teleport": "Teleport: step on a letter, come out at the other one",
+  "legend.ice": "Ice: you slide until something stops you",
+  "legend.key": "Key: pick it up to open a door",
+  "legend.door": "Door: crossing it uses up a key",
+  "legend.button": "Button: opens closed gates, closes open ones",
+  "legend.gate": "Gate, closed and open: cross it while open",
+  "legend.jump": "Jump: action key, then a direction, to jump a cell",
+  "legend.break": "Break: action key, then a direction, to step on a stone",
 
   "hint.arrows": "Arrow cells can only be crossed in the direction they point.",
   "hint.double": "Diamond cells must be crossed twice.",

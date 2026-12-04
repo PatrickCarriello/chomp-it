@@ -25,6 +25,9 @@ but plan your path: each cell turns to stone as soon as you leave it.
 | `Enter` | Next level, after winning |
 | `Ctrl+C` | Quit at once |
 
+**Help** (in the main menu and the pause menu) shows what each kind of cell does,
+for the ones you have met so far.
+
 The game speaks English, Chinese (simplified), Hindi, Spanish, French, German,
 Bengali, Portuguese, Russian and Japanese. It follows `LANG` (or the Windows
 display language); change it in Options.

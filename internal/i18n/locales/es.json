@@ -6,6 +6,7 @@
   "menu.continue": "Continuar",
   "menu.map": "Mapa de niveles",
   "menu.options": "Opciones",
+  "menu.help": "Ayuda",
   "menu.quit": "Salir",
   "menu.hint": "↑↓ elegir   Enter seleccionar",
 
@@ -45,6 +46,7 @@
   "pause.title": "En pausa",
   "pause.continue": "Continuar",
   "pause.restart": "Reiniciar nivel",
+  "pause.help": "Ayuda",
   "pause.map": "Mapa de niveles",
   "pause.main_menu": "Menú principal",
 
@@ -69,6 +71,24 @@
 
   "error.terminal_small": "Agranda la terminal a %dx%d (ahora %dx%d)",
   "error.save_failed": "No se pudo guardar tu progreso",
+
+  "help.title": "Lo que ves en el tablero",
+  "help.more": "Aparecerán más a medida que avances.",
+  "help.hint": "Esc volver",
+  "legend.player": "Tú",
+  "legend.floor": "Casilla: crúzala una vez",
+  "legend.stone": "Piedra: ya cruzada",
+  "legend.wall": "Muro",
+  "legend.double": "Casilla doble: crúzala dos veces (se agrieta la primera)",
+  "legend.arrow": "Flecha: solo se cruza en su dirección",
+  "legend.teleport": "Teletransporte: entra en una letra y sal por la otra",
+  "legend.ice": "Hielo: te deslizas hasta que algo te detiene",
+  "legend.key": "Llave: recógela para abrir una puerta",
+  "legend.door": "Puerta: cruzarla gasta una llave",
+  "legend.button": "Botón: abre las rejas cerradas y cierra las abiertas",
+  "legend.gate": "Reja cerrada y abierta: solo se cruza abierta",
+  "legend.jump": "Salto: tecla de acción y una dirección para saltar una casilla",
+  "legend.break": "Rotura: tecla de acción y una dirección para pisar una piedra",
 
   "hint.arrows": "Las casillas con flecha solo se cruzan en la dirección que indican.",
   "hint.double": "Las casillas con rombo hay que cruzarlas dos veces.",

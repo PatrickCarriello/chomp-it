@@ -6,6 +6,7 @@
   "menu.continue": "继续",
   "menu.map": "关卡地图",
   "menu.options": "选项",
+  "menu.help": "帮助",
   "menu.quit": "退出",
   "menu.hint": "↑↓ 选择   Enter 确定",
 
@@ -45,6 +46,7 @@
   "pause.title": "已暂停",
   "pause.continue": "继续",
   "pause.restart": "重新开始本关",
+  "pause.help": "帮助",
   "pause.map": "关卡地图",
   "pause.main_menu": "主菜单",
 
@@ -69,6 +71,24 @@
 
   "error.terminal_small": "请把终端放大到 %dx%d（当前 %dx%d）",
   "error.save_failed": "无法保存进度",
+
+  "help.title": "棋盘上的东西",
+  "help.more": "随着进度会出现更多。",
+  "help.hint": "Esc 返回",
+  "legend.player": "你",
+  "legend.floor": "格子：通过一次",
+  "legend.stone": "石头：已经通过",
+  "legend.wall": "墙",
+  "legend.double": "双重格：通过两次（第一次后裂开）",
+  "legend.arrow": "箭头：只能沿箭头方向通过",
+  "legend.teleport": "传送门：走进一个字母，从另一个出来",
+  "legend.ice": "冰：一直滑行，直到被挡住",
+  "legend.key": "钥匙：捡起来可以开门",
+  "legend.door": "门：通过时用掉一把钥匙",
+  "legend.button": "按钮：打开关着的栅栏，关上开着的",
+  "legend.gate": "栅栏（关/开）：开着时才能通过",
+  "legend.jump": "跳跃：按动作键和方向，跳过一格",
+  "legend.break": "破石：按动作键和方向，踏上一块石头",
 
   "hint.arrows": "箭头格只能沿箭头方向通过。",
   "hint.double": "菱形格必须通过两次。",

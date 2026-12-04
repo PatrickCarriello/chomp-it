@@ -6,6 +6,7 @@
   "menu.continue": "Continuar",
   "menu.map": "Mapa de fases",
   "menu.options": "Opções",
+  "menu.help": "Ajuda",
   "menu.quit": "Sair",
   "menu.hint": "↑↓ escolher   Enter selecionar",
 
@@ -45,6 +46,7 @@
   "pause.title": "Pausado",
   "pause.continue": "Continuar",
   "pause.restart": "Reiniciar fase",
+  "pause.help": "Ajuda",
   "pause.map": "Mapa de fases",
   "pause.main_menu": "Menu principal",
 
@@ -69,6 +71,24 @@
 
   "error.terminal_small": "Aumente o terminal para %dx%d (atual %dx%d)",
   "error.save_failed": "Não foi possível salvar o progresso",
+
+  "help.title": "O que aparece no tabuleiro",
+  "help.more": "Outros aparecem conforme você avança.",
+  "help.hint": "Esc voltar",
+  "legend.player": "Você",
+  "legend.floor": "Casa: atravesse uma vez",
+  "legend.stone": "Pedra: já atravessada",
+  "legend.wall": "Parede",
+  "legend.double": "Casa dupla: atravesse duas vezes (racha na primeira)",
+  "legend.arrow": "Seta: só se atravessa no sentido dela",
+  "legend.teleport": "Teleporte: entre numa letra e saia na outra",
+  "legend.ice": "Gelo: você desliza até algo parar você",
+  "legend.key": "Chave: pegue para abrir uma porta",
+  "legend.door": "Porta: atravessar gasta uma chave",
+  "legend.button": "Botão: abre as grades fechadas e fecha as abertas",
+  "legend.gate": "Grade fechada e aberta: só se atravessa aberta",
+  "legend.jump": "Pulo: tecla de ação e uma direção para pular uma casa",
+  "legend.break": "Quebra: tecla de ação e uma direção para pisar numa pedra",
 
   "hint.arrows": "Casas com seta só podem ser atravessadas no sentido da seta.",
   "hint.double": "Casas de diamante precisam ser atravessadas duas vezes.",

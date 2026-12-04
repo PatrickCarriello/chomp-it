@@ -17,7 +17,7 @@ var logo = []string{
 	`                    |_|                  `,
 }
 
-// mainMenu: new game, continue, level map, options, quit.
+// mainMenu: new game, continue, level map, options, help, quit.
 type mainMenu struct {
 	app  *App
 	menu menu
@@ -32,6 +32,7 @@ func newMainMenu(a *App) *mainMenu {
 		{label: t("menu.continue"), disabled: noProgress, run: v.resume},
 		{label: t("menu.map"), run: func() { a.show(newLevelMap(a)) }},
 		{label: t("menu.options"), run: func() { a.show(newOptions(a)) }},
+		{label: t("menu.help"), run: func() { a.show(newHelp(a, func() { a.show(newMainMenu(a)) })) }},
 		{label: t("menu.quit"), run: a.Quit},
 	}
 	// Returning players land on "Continue".

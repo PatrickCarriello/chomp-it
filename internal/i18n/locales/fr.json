@@ -6,6 +6,7 @@
   "menu.continue": "Continuer",
   "menu.map": "Carte des niveaux",
   "menu.options": "Options",
+  "menu.help": "Aide",
   "menu.quit": "Quitter",
   "menu.hint": "↑↓ choisir   Entrée valider",
 
@@ -45,6 +46,7 @@
   "pause.title": "Pause",
   "pause.continue": "Continuer",
   "pause.restart": "Recommencer le niveau",
+  "pause.help": "Aide",
   "pause.map": "Carte des niveaux",
   "pause.main_menu": "Menu principal",
 
@@ -69,6 +71,24 @@
 
   "error.terminal_small": "Agrandissez le terminal à %dx%d (actuellement %dx%d)",
   "error.save_failed": "Impossible d'enregistrer votre progression",
+
+  "help.title": "Ce que vous voyez sur le plateau",
+  "help.more": "D'autres apparaissent au fil du jeu.",
+  "help.hint": "Échap retour",
+  "legend.player": "Vous",
+  "legend.floor": "Case : à traverser une fois",
+  "legend.stone": "Pierre : déjà traversée",
+  "legend.wall": "Mur",
+  "legend.double": "Case double : à traverser deux fois (fissurée la 1re)",
+  "legend.arrow": "Flèche : se traverse seulement dans son sens",
+  "legend.teleport": "Téléporteur : entrez dans une lettre, sortez par l'autre",
+  "legend.ice": "Glace : vous glissez jusqu'à être arrêté",
+  "legend.key": "Clé : prenez-la pour ouvrir une porte",
+  "legend.door": "Porte : la traverser consomme une clé",
+  "legend.button": "Bouton : ouvre les grilles fermées, ferme les ouvertes",
+  "legend.gate": "Grille fermée et ouverte : se traverse ouverte",
+  "legend.jump": "Saut : touche d'action puis direction, pour sauter une case",
+  "legend.break": "Casse : touche d'action puis direction, pour aller sur une pierre",
 
   "hint.arrows": "Une case fléchée ne se traverse que dans le sens de sa flèche.",
   "hint.double": "Les cases en losange doivent être traversées deux fois.",

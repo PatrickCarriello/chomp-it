@@ -6,6 +6,7 @@
   "menu.continue": "つづきから",
   "menu.map": "ステージマップ",
   "menu.options": "オプション",
+  "menu.help": "ヘルプ",
   "menu.quit": "終了",
   "menu.hint": "↑↓ 選択   Enter 決定",
 
@@ -45,6 +46,7 @@
   "pause.title": "ポーズ中",
   "pause.continue": "つづける",
   "pause.restart": "ステージをやり直す",
+  "pause.help": "ヘルプ",
   "pause.map": "ステージマップ",
   "pause.main_menu": "メインメニュー",
 
@@ -69,6 +71,24 @@
 
   "error.terminal_small": "端末を %dx%d 以上にしてください（現在 %dx%d）",
   "error.save_failed": "進行状況を保存できませんでした",
+
+  "help.title": "盤面にあるもの",
+  "help.more": "進むと新しいものが現れる。",
+  "help.hint": "Esc 戻る",
+  "legend.player": "あなた",
+  "legend.floor": "マス：1回通る",
+  "legend.stone": "石：通り済み",
+  "legend.wall": "壁",
+  "legend.double": "ダブルマス：2回通る（1回目でひびが入る）",
+  "legend.arrow": "矢印：矢印の向きにしか通れない",
+  "legend.teleport": "ワープ：文字に入るともう片方から出る",
+  "legend.ice": "氷：止められるまで滑り続ける",
+  "legend.key": "カギ：取ると扉を開けられる",
+  "legend.door": "扉：通るとカギを1本使う",
+  "legend.button": "ボタン：閉じた柵を開け、開いた柵を閉じる",
+  "legend.gate": "柵（閉・開）：開いているときだけ通れる",
+  "legend.jump": "ジャンプ：アクションキーと方向で1マス跳び越す",
+  "legend.break": "石割り：アクションキーと方向で石に乗る",
 
   "hint.arrows": "矢印のマスは矢印の向きにしか通れない。",
   "hint.double": "ひし形のマスは2回通る必要がある。",

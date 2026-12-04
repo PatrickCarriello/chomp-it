@@ -162,7 +162,7 @@ func TestFirstClearTimeAddsAttempts(t *testing.T) {
 	// Replaying and leaving through the pause menu leaves first clear alone.
 	f.press(char('r'))
 	f.advance(time.Minute)
-	f.press(esc, down, down, enter) // pause > Level map
+	f.press(esc, down, down, down, enter) // pause > Level map
 	if _, ok := f.app.view.(*levelMap); !ok {
 		t.Fatalf("view is %T, want *levelMap", f.app.view)
 	}
@@ -345,11 +345,16 @@ func TestLevelTesterPauseMenu(t *testing.T) {
 	}
 	f.app = app
 	f.press(esc)
-	f.see("Continue", "Restart level", "Quit")
+	f.see("Continue", "Restart level", "Help", "Quit")
 	if strings.Contains(f.screen(100, 30), "Level map") {
 		t.Error("pause menu offers the level map in tester mode")
 	}
-	f.press(down, down, enter)
+	f.press(down, down, enter) // Help works in tester mode too
+	f.see("What you see on the board", "Cell: cross it once")
+	f.press(esc)
+	f.see("Paused")
+	f.press(down, enter) // the cursor stayed on Help
+
 	if !f.app.quit {
 		t.Error("Quit did not quit")
 	}
@@ -489,4 +494,47 @@ func TestBreakAndSwitchPowers(t *testing.T) {
 	f.see("Jump: pick a direction   Esc cancel")
 	f.press(right)
 	f.see("Level complete")
+}
+
+func TestHelpShowsWhatWasMet(t *testing.T) {
+	f := newFixture(t, nil)
+	f.press(down, down, down, enter) // New game > Level map > Options > Help
+	if _, ok := f.app.view.(*help); !ok {
+		t.Fatalf("view is %T, want *help", f.app.view)
+	}
+	f.see("What you see on the board", "You", "Cell: cross it once", "Esc back", "More appear as you go on.")
+	if strings.Contains(f.screen(100, 30), "Arrow:") {
+		t.Error("the fixture levels have plain cells only, but help shows arrows")
+	}
+	f.press(esc)
+	if _, ok := f.app.view.(*mainMenu); !ok {
+		t.Fatalf("Esc went to %T, want the main menu", f.app.view)
+	}
+}
+
+func TestHelpHidesLockedElements(t *testing.T) {
+	lv := func(id, grid string) *fstest.MapFile {
+		return &fstest.MapFile{Data: []byte("id: " + id + "\ntarget_time: 60\n---\n" + grid)}
+	}
+	levels, err := level.LoadAll(fstest.MapFS{
+		"w01/01.txt": lv("a", "S~."),
+		"w01/02.txt": lv("b", "Sj#."),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := save.New()
+	p.Settings.Language = "en"
+	f := &fixture{t: t}
+	f.app = NewApp(levels, p, f, func() time.Time { return f.clock })
+	f.press(enter, esc, down, down, enter) // play level a, pause > Help
+	f.see("Ice: you slide", "More appear as you go on.")
+	if strings.Contains(f.screen(100, 30), "Jump:") {
+		t.Error("help shows the jump before level b is reached")
+	}
+	f.press(esc)
+	f.see("Paused")
+	f.press(esc, right, right) // win level a: b is unlocked
+	f.press(enter, esc, down, down, enter) // next level b, pause > Help
+	f.see("Jump: action key")
 }

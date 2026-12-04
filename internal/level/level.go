@@ -24,6 +24,7 @@
 //	'o'  button (crossed once; flips every gate)
 //	'G' 'g'  gate, closed or open at the start (crossed once, while open)
 //	'j'  jump item (crossed once; gives one jump)
+//	'x'  break item (crossed once; gives one break)
 //
 // Short rows are padded with void. Lines starting with ';' in the header are
 // comments.
@@ -94,6 +95,7 @@ var tiles = map[rune]game.Tile{
 	'G': game.GateClosed,
 	'g': game.GateOpen,
 	'j': game.JumpItem,
+	'x': game.BreakItem,
 }
 
 // Parse reads one level file. name is used only in error messages.

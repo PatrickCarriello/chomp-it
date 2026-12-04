@@ -66,6 +66,15 @@ func TestDrawSolutionWithJump(t *testing.T) {
 	}
 }
 
+func TestDrawSolutionWithBreak(t *testing.T) {
+	lv, _ := level.Parse("t", "id: t\ntarget_time: 9\n---\nxS.")
+	got := drawSolution(lv.Board, solver.Solve(lv.Board))
+	want := "       2   1   4\n    broken 2,1: steps 1 and 3\n    step 3: break right\n"
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 func TestLoadShippedLevels(t *testing.T) {
 	levels, err := load("../../levels")
 	if err != nil || len(levels) == 0 {

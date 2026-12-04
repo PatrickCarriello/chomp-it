@@ -107,9 +107,8 @@ func report(w io.Writer, lv *level.Level, opts solver.Options, show bool) bool {
 }
 
 // drawSolution prints the grid with the step at which each cell is first
-// crossed, then the steps of the second crossing of double cells and the
-// steps that use a power. Every
-// cell crossed by one move (both ends of a teleport, a slide on ice) shows
+// crossed, then every step of the cells crossed more than once (double cells
+// and broken stones), and the steps that use a power. Every cell crossed by one move (both ends of a teleport, a slide on ice) shows
 // that move's step.
 func drawSolution(b *game.Board, actions []game.Action) string {
 	steps := map[game.Pos][]int{b.Start(): {1}}
@@ -134,7 +133,11 @@ func drawSolution(b *game.Board, actions []game.Action) string {
 			case len(s) > 0:
 				fmt.Fprintf(&sb, "%4d", s[0])
 				if len(s) > 1 {
-					doubles = append(doubles, fmt.Sprintf("%d,%d: steps %d and %d", x+1, y+1, s[0], s[1]))
+					kind := "broken"
+					if b.At(pos) == game.Double && len(s) == 2 {
+						kind = "double"
+					}
+					doubles = append(doubles, fmt.Sprintf("%s %d,%d: steps %s", kind, x+1, y+1, joinSteps(s)))
 				}
 			case b.At(pos) == game.Wall:
 				sb.WriteString("   #")
@@ -145,10 +148,19 @@ func drawSolution(b *game.Board, actions []game.Action) string {
 		sb.WriteByte('\n')
 	}
 	for _, d := range doubles {
-		sb.WriteString("    double " + d + "\n")
+		sb.WriteString("    " + d + "\n")
 	}
 	for _, p := range powers {
 		sb.WriteString("    " + p + "\n")
 	}
 	return sb.String()
+}
+
+// joinSteps lists steps as "1 and 3" or "1, 3 and 6".
+func joinSteps(s []int) string {
+	out := make([]string, len(s))
+	for i, n := range s {
+		out[i] = fmt.Sprint(n)
+	}
+	return strings.Join(out[:len(out)-1], ", ") + " and " + out[len(out)-1]
 }

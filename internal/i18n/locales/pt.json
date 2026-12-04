@@ -32,8 +32,11 @@
   "play.undo.used": "Desfazer: usado",
   "play.keys": "Chaves na mão: %d",
   "play.jumps": "Pulos: %d",
+  "play.breaks": "Quebras: %d",
   "play.hint_power": "Setas/WASD mover   %s poder   U desfazer   R reiniciar   Esc pausar",
-  "play.aim.jump": "Pular: escolha a direção   Esc cancela",
+  "play.aim.jump": "Pular: escolha a direção   %sEsc cancela",
+  "play.aim.break": "Quebrar: escolha a pedra   %sEsc cancela",
+  "play.aim.switch": "%s outro poder   ",
   "play.hint": "Setas/WASD mover   U desfazer   R reiniciar   Esc pausar",
   "play.stuck": "Sem saída!",
   "play.stuck.hint_undo": "U desfazer   R reiniciar   Esc pausar",
@@ -73,5 +76,6 @@
   "hint.ice": "No gelo você desliza até algo te parar.",
   "hint.keys": "Pegue uma chave para abrir uma porta. Cada porta gasta uma chave.",
   "hint.buttons": "O botão abre as grades fechadas e fecha as abertas.",
-  "hint.jump": "Pegue ↷ para ganhar um pulo: aperte a tecla de ação e depois uma direção."
+  "hint.jump": "Pegue ↷ para ganhar um pulo: aperte a tecla de ação e depois uma direção.",
+  "hint.break": "Pegue ╳ para pisar numa pedra: aperte a tecla de ação e depois uma direção."
 }

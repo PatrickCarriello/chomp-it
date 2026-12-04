@@ -11,10 +11,13 @@
 // go on the walk so that it always reaches a door holding a key; each gate
 // starts open or closed so that it is open when the walk gets there. With
 // jumps, the walk may leap two cells in a straight line (at random, or
-// when stuck), and a jump item is put on the walk before each leap. Cells off
+// when stuck), and a jump item is put on the walk before each leap. With
+// breaks, the walk may step back onto a used-up cell next to it (at random,
+// or when stuck), and a break item is put on the walk before each such step;
+// cells crossed twice that way get nothing else. Cells off
 // the walk become walls. Arrows are placed on straight stretches of the
 // walk, pointing the way it goes, so the walk stays a solution. Drafts are
-// ranked hardest first: those that need a jump (with -jumps), then fewest
+// ranked hardest first: those that need a power (with -jumps or -breaks), then fewest
 // solutions, then most junctions (cells with three or more ways out, where
 // a wrong turn is possible).
 //
@@ -26,11 +29,13 @@
 //	go run ./tools/levelgen -w 7 -h 6 -keys 2 -n 3
 //	go run ./tools/levelgen -w 7 -h 6 -buttons 2 -gates 3 -n 3
 //	go run ./tools/levelgen -w 7 -h 6 -jumps 2 -n 3
+//	go run ./tools/levelgen -w 7 -h 6 -breaks 2 -fill 0.55 -max-fill 0.65 -n 3
 package main
 
 import (
 	"flag"
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"os"
 	"runtime"
@@ -44,9 +49,9 @@ import (
 )
 
 type config struct {
-	w, h, arrows, doubles, teleports, ice, keys, buttons, gates, jumps int
-	fill                                                               float64
-	minSolutions                                                       int
+	w, h, arrows, doubles, teleports, ice, keys, buttons, gates, jumps, breaks int
+	fill, maxFill                                                              float64
+	minSolutions                                                               int
 	// limit and maxNodes bound the search that measures each draft.
 	limit, maxNodes int
 }
@@ -56,6 +61,7 @@ func main() {
 	flag.IntVar(&c.w, "w", 7, "board width inside the outer wall")
 	flag.IntVar(&c.h, "h", 6, "board height inside the outer wall")
 	flag.Float64Var(&c.fill, "fill", 0.8, "least share of the board the walk must cover")
+	flag.Float64Var(&c.maxFill, "max-fill", 1, "share of the board at which the walk stops (breaks let it go on for ever)")
 	flag.IntVar(&c.arrows, "arrows", 0, "arrows to place")
 	flag.IntVar(&c.doubles, "doubles", 0, "double cells to allow (the walk crosses itself there)")
 	flag.IntVar(&c.ice, "ice", 0, "ice cells to place")
@@ -63,6 +69,7 @@ func main() {
 	flag.IntVar(&c.buttons, "buttons", 0, "buttons to place")
 	flag.IntVar(&c.gates, "gates", 0, "gates to place (needs -buttons)")
 	flag.IntVar(&c.jumps, "jumps", 0, "jumps the walk makes, each with a jump item before it")
+	flag.IntVar(&c.breaks, "breaks", 0, "steps back onto used-up cells the walk makes, each with a break item before it")
 	flag.IntVar(&c.teleports, "teleports", 0, fmt.Sprintf("teleport pairs to place (at most %d)", game.Teleports))
 	flag.IntVar(&c.minSolutions, "min-solutions", 1, "skip drafts with fewer solutions")
 	flag.IntVar(&c.limit, "limit", 200, "stop counting a draft's solutions at this many")
@@ -93,6 +100,9 @@ func main() {
 		if c.jumps > 0 {
 			fmt.Printf(", %d solutions without jumping", d.withoutJumps)
 		}
+		if c.breaks > 0 {
+			fmt.Printf(", %d solutions without breaking", d.withoutBreaks)
+		}
 		fmt.Printf("\nid: draft-%d\ntarget_time: %d\n---\n%s\n", i+1, suggestTime(d.cells), d.grid)
 	}
 	if len(drafts) == 0 {
@@ -107,6 +117,8 @@ type draft struct {
 	// withoutJumps counts the solutions when the jump items are plain
 	// cells: 0 means a jump is needed.
 	withoutJumps int
+	// withoutBreaks is the same for the break items.
+	withoutBreaks int
 }
 
 // generate makes up to tries walks and returns the distinct usable drafts,
@@ -153,8 +165,8 @@ func generate(rng *rand.Rand, c config, tries int) []draft {
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
-		// Drafts that cannot be won without jumping come first.
-		if ni, nj := out[i].withoutJumps == 0, out[j].withoutJumps == 0; ni != nj {
+		// Drafts that cannot be won without their powers come first.
+		if ni, nj := out[i].needsPowers(c), out[j].needsPowers(c); ni != nj {
 			return ni
 		}
 		if out[i].solutions != out[j].solutions {
@@ -219,7 +231,9 @@ func walk(rng *rand.Rand, c config) (grid, bool) {
 	visits[start.Y][start.X] = 1
 	doubles := 0
 	var teleports [][2]game.Pos
-	leaps := map[int]bool{} // steps (indexes in dirs) that are jumps
+	leaps := map[int]bool{}  // steps (indexes in dirs) that are jumps
+	breaks := map[int]bool{} // steps (indexes in dirs) that are breaks
+	broken := map[game.Pos]bool{}
 
 	// canEnter: a fresh cell, or (to make a double) a cell crossed once,
 	// straight through and across the first crossing.
@@ -231,11 +245,11 @@ func walk(rng *rand.Rand, c config) (grid, bool) {
 		case 0:
 			return true
 		case 1:
-			return doubles < c.doubles && crossesStraight(path, dirs, p, d) && in(p.Add(d)) && visits[p.Add(d).Y][p.Add(d).X] == 0
+			return doubles < c.doubles && !broken[p] && crossesStraight(path, dirs, p, d) && in(p.Add(d)) && visits[p.Add(d).Y][p.Add(d).X] == 0
 		}
 		return false
 	}
-	for {
+	for c.maxFill <= 0 || float64(distinct(visits)) < c.maxFill*float64(c.w*c.h) {
 		cur := path[len(path)-1]
 		var options []game.Dir
 		for _, d := range game.Dirs {
@@ -249,6 +263,16 @@ func walk(rng *rand.Rand, c config) (grid, bool) {
 				visits[land.Y][land.X] = 1
 				leaps[len(dirs)] = true
 				path = append(path, land)
+				dirs = append(dirs, d)
+				continue
+			}
+		}
+		if len(breaks) < c.breaks && len(path) > 3 && (len(options) == 0 || rng.IntN(8) == 0) {
+			if d, ok := breakDir(rng, in, visits, cur); ok {
+				p := cur.Add(d)
+				broken[p] = true
+				breaks[len(dirs)] = true
+				path = append(path, p)
 				dirs = append(dirs, d)
 				continue
 			}
@@ -292,7 +316,7 @@ func walk(rng *rand.Rand, c config) (grid, bool) {
 		dirs = append(dirs, best)
 	}
 
-	if doubles < c.doubles || len(teleports) < c.teleports || len(leaps) < c.jumps || float64(distinct(visits)) < c.fill*float64(c.w*c.h) {
+	if doubles < c.doubles || len(teleports) < c.teleports || len(leaps) < c.jumps || len(breaks) < c.breaks || float64(distinct(visits)) < c.fill*float64(c.w*c.h) {
 		return grid{}, false
 	}
 	// A walk must not end on a double's second crossing: it would leave a
@@ -317,7 +341,10 @@ func walk(rng *rand.Rand, c config) (grid, bool) {
 			g.cells[p.Y][p.X] = rune('a' + k)
 		}
 	}
-	if placeIce(rng, g, path, dirs, leaps, c.ice) < c.ice || !placeJumpItems(rng, g, path, leaps) ||
+	special := maps.Clone(leaps)
+	maps.Copy(special, breaks)
+	if placeIce(rng, g, path, dirs, special, c.ice) < c.ice ||
+		!placeItems(rng, g, path, leaps, 'j') || !placeItems(rng, g, path, breaks, 'x') ||
 		!placeKeys(rng, g, path, c.keys) ||
 		!placeGates(rng, g, path, c.buttons, c.gates) {
 		return grid{}, false
@@ -402,7 +429,7 @@ func horizontal(d game.Dir) bool { return d == game.Left || d == game.Right }
 // the walk goes straight on (the slide carries on into its next cell) and
 // cells where it stops or turns because the cell ahead is a wall or will
 // not be crossed again (the slide stops there).
-func placeIce(rng *rand.Rand, g grid, path []game.Pos, dirs []game.Dir, leaps map[int]bool, n int) int {
+func placeIce(rng *rand.Rand, g grid, path []game.Pos, dirs []game.Dir, special map[int]bool, n int) int {
 	visits := map[game.Pos][]int{}
 	for i, p := range path {
 		visits[p] = append(visits[p], i)
@@ -419,11 +446,12 @@ func placeIce(rng *rand.Rand, g grid, path []game.Pos, dirs []game.Dir, leaps ma
 	var spots []int
 	for i := 1; i < len(path); i++ {
 		p, d := path[i], dirs[i-1]
-		if g.cells[p.Y][p.X] != '.' || d == warp {
+		if g.cells[p.Y][p.X] != '.' || d == warp || len(visits[p]) > 1 {
 			continue
 		}
-		// A slide goes straight on into the next cell, but never jumps.
-		straight := i < len(path)-1 && dirs[i] == d && !leaps[i]
+		// A slide goes straight on into the next cell, but never jumps or
+		// breaks.
+		straight := i < len(path)-1 && dirs[i] == d && !special[i]
 		if straight || usedUp(p.Add(d), i) {
 			spots = append(spots, i)
 		}
@@ -452,11 +480,27 @@ func leapDir(rng *rand.Rand, in func(game.Pos) bool, visits [][]int, cur game.Po
 	return ds[rng.IntN(len(ds))], true
 }
 
-// placeJumpItems puts, for each leap of the walk, a jump item on a plain
-// cell the walk crosses before it. It returns false when there is no room.
-func placeJumpItems(rng *rand.Rand, g grid, path []game.Pos, leaps map[int]bool) bool {
+// breakDir picks a direction to break from cur: onto a cell next to it that
+// the walk has used up (crossed once, or a double crossed twice; a cell
+// crossed once never becomes a double after it is broken onto).
+func breakDir(rng *rand.Rand, in func(game.Pos) bool, visits [][]int, cur game.Pos) (game.Dir, bool) {
+	var ds []game.Dir
+	for _, d := range game.Dirs {
+		if p := cur.Add(d); in(p) && visits[p.Y][p.X] > 0 {
+			ds = append(ds, d)
+		}
+	}
+	if len(ds) == 0 {
+		return 0, false
+	}
+	return ds[rng.IntN(len(ds))], true
+}
+
+// placeItems puts, for each power step of the walk, an item on a plain cell
+// the walk crosses before it. It returns false when there is no room.
+func placeItems(rng *rand.Rand, g grid, path []game.Pos, powerSteps map[int]bool, item rune) bool {
 	var steps []int
-	for k := range leaps {
+	for k := range powerSteps {
 		steps = append(steps, k)
 	}
 	sort.Ints(steps)
@@ -471,7 +515,7 @@ func placeJumpItems(rng *rand.Rand, g grid, path []game.Pos, leaps map[int]bool)
 			return false
 		}
 		p := path[spots[rng.IntN(len(spots))]]
-		g.cells[p.Y][p.X] = 'j'
+		g.cells[p.Y][p.X] = item
 	}
 	return true
 }
@@ -533,11 +577,17 @@ func placeGates(rng *rand.Rand, g grid, path []game.Pos, buttons, gates int) boo
 	return true
 }
 
-// plainSpots lists the steps of the walk, start excluded, on plain cells.
+// plainSpots lists the steps of the walk, start excluded, on plain cells
+// the walk crosses only once (a cell broken back onto is crossed twice, and
+// the second time as stone, so it must stay plain).
 func plainSpots(g grid, path []game.Pos) []int {
+	count := map[game.Pos]int{}
+	for _, p := range path {
+		count[p]++
+	}
 	var spots []int
 	for i := 1; i < len(path); i++ {
-		if p := path[i]; g.cells[p.Y][p.X] == '.' {
+		if p := path[i]; g.cells[p.Y][p.X] == '.' && count[p] == 1 {
 			spots = append(spots, i)
 		}
 	}
@@ -548,10 +598,13 @@ func plainSpots(g grid, path []game.Pos) []int {
 // pointing the way the walk goes.
 func placeArrows(rng *rand.Rand, g grid, path []game.Pos, dirs []game.Dir, n int) {
 	symbol := map[game.Dir]rune{game.Up: '^', game.Down: 'v', game.Left: '<', game.Right: '>'}
+	once := map[int]bool{}
+	for _, i := range plainSpots(g, path) {
+		once[i] = true
+	}
 	var spots []int
 	for i := 1; i < len(path)-1; i++ {
-		p := path[i]
-		if dirs[i-1] == dirs[i] && g.cells[p.Y][p.X] == '.' {
+		if dirs[i-1] == dirs[i] && once[i] {
 			spots = append(spots, i)
 		}
 	}
@@ -594,12 +647,27 @@ func evaluate(text string, c config) (draft, bool) {
 			d.withoutArrows = solver.Search(pl.Board, solver.Options{Limit: 500, MaxNodes: 2_000_000}).Solutions
 		}
 	}
-	if c.jumps > 0 {
-		if pl, err := level.Parse("plain", "id: d\ntarget_time: 1\n---\n"+strings.ReplaceAll(text, "j", ".")); err == nil {
-			d.withoutJumps = solver.Search(pl.Board, opts).Solutions
+	without := func(item string) int {
+		pl, err := level.Parse("plain", "id: d\ntarget_time: 1\n---\n"+strings.ReplaceAll(text, item, "."))
+		if err != nil {
+			return 0
 		}
+		return solver.Search(pl.Board, opts).Solutions
+	}
+	if c.jumps > 0 {
+		d.withoutJumps = without("j")
+	}
+	if c.breaks > 0 {
+		d.withoutBreaks = without("x")
 	}
 	return d, true
+}
+
+// needsPowers reports whether the draft cannot be won without the powers
+// it was asked for.
+func (d draft) needsPowers(c config) bool {
+	return (c.jumps == 0 || d.withoutJumps == 0) && (c.breaks == 0 || d.withoutBreaks == 0) &&
+		c.jumps+c.breaks > 0
 }
 
 // junctions counts cells with three or more crossable neighbours.

@@ -73,7 +73,7 @@ func TestParseErrors(t *testing.T) {
 		"unknown key":      "id: a\ntarget_time: 1\ncolor: red\n---\nS.",
 		"no start":         "id: a\ntarget_time: 1\n---\n..",
 		"two starts":       "id: a\ntarget_time: 1\n---\nSS",
-		"unknown cell":     "id: a\ntarget_time: 1\n---\nS.x",
+		"unknown cell":     "id: a\ntarget_time: 1\n---\nS.!",
 		"empty grid":       "id: a\ntarget_time: 1\n---\n\n",
 		"oversized":        "id: a\ntarget_time: 1\n---\nS" + strings.Repeat(".", game.MaxWidth),
 		"header not a key": "id: a\nhello\n---\nS.",

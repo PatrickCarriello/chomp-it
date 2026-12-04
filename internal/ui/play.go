@@ -54,6 +54,7 @@ const (
 	glyphShut    = "╪╪"
 	glyphOpen    = "╎ "
 	glyphJump    = "↷ "
+	glyphBreak   = "╳ "
 )
 
 var glyphArrow = map[game.Dir]string{game.Up: "↑ ", game.Down: "↓ ", game.Left: "← ", game.Right: "→ "}
@@ -199,14 +200,16 @@ func (v *playView) keyPlaying(ev *tcell.EventKey) {
 		return
 	}
 	aiming := v.aim != game.Walk
+	prev := v.aim
 	v.aim = game.Walk
 	switch {
-	case aiming && (isBack(ev) || v.app.isAction(ev)):
-		// cancelled
 	case v.app.isAction(ev):
-		if v.state.Status() == game.Playing && v.state.Powers(game.Jump) > 0 {
-			v.aim = game.Jump
+		// Each press aims the next power held, then cancels.
+		if v.state.Status() == game.Playing {
+			v.aim = v.nextPower(prev)
 		}
+	case aiming && isBack(ev):
+		// cancelled
 	case isBack(ev):
 		v.setPaused(true)
 	case ev.Key() == tcell.KeyBackspace || runeIs(ev, 'u'):
@@ -215,6 +218,26 @@ func (v *playView) keyPlaying(ev *tcell.EventKey) {
 	case runeIs(ev, 'r'):
 		v.restart()
 	}
+}
+
+// nextPower returns the first power held after p, or Walk if there is none.
+func (v *playView) nextPower(p game.Power) game.Power {
+	for q := p + 1; q < game.Break+1; q++ {
+		if v.state.Powers(q) > 0 {
+			return q
+		}
+	}
+	return game.Walk
+}
+
+// aimText says which power is aimed, and how to switch to another one held.
+func (v *playView) aimText() string {
+	tr := v.app.tr
+	key := map[game.Power]string{game.Jump: "play.aim.jump", game.Break: "play.aim.break"}[v.aim]
+	if v.nextPower(game.Walk) != v.aim || v.nextPower(v.aim) != game.Walk {
+		return tr.T(key, tr.T("play.aim.switch", v.app.actionKeyName()))
+	}
+	return tr.T(key, "")
 }
 
 func (v *playView) keyResult(ev *tcell.EventKey) {
@@ -232,7 +255,8 @@ func (v *playView) keyResult(ev *tcell.EventKey) {
 func (v *playView) minSize() (int, int) {
 	tr := v.app.tr
 	w := max(v.lv.Board.Width()*cellWidth, width(v.header()), width(tr.T("play.hint")),
-		width(tr.T("play.hint_power", v.app.actionKeyName())), width(tr.T("play.aim.jump")),
+		width(tr.T("play.hint_power", v.app.actionKeyName())), width(tr.T("play.aim.jump", tr.T("play.aim.switch", v.app.actionKeyName()))),
+		width(tr.T("play.aim.break", tr.T("play.aim.switch", v.app.actionKeyName()))),
 		width(tr.T("result.hint")), v.pause.widest())
 	if v.lv.Hint != "" {
 		w = max(w, width(tr.T(v.lv.Hint)))
@@ -296,8 +320,8 @@ func (v *playView) draw(c *canvas) {
 			hint = "play.stuck.hint_undo"
 		}
 		c.center(y+1, v.app.tr.T(hint), styleHint)
-	case v.aim == game.Jump:
-		c.center(y, v.app.tr.T("play.aim.jump"), stylePower)
+	case v.aim != game.Walk:
+		c.center(y, v.aimText(), stylePower)
 	case v.hasPowers():
 		c.center(y, v.app.tr.T("play.hint_power", v.app.actionKeyName()), styleHint)
 	default:
@@ -306,7 +330,9 @@ func (v *playView) draw(c *canvas) {
 }
 
 // hasPowers reports whether the level has power items.
-func (v *playView) hasPowers() bool { return v.lv.Board.Count(game.JumpItem) > 0 }
+func (v *playView) hasPowers() bool {
+	return v.lv.Board.Count(game.JumpItem)+v.lv.Board.Count(game.BreakItem) > 0
+}
 
 // inventory describes what the player holds, for levels with keys or
 // powers; "" otherwise.
@@ -318,6 +344,9 @@ func (v *playView) inventory() string {
 	}
 	if b.Count(game.JumpItem) > 0 {
 		parts = append(parts, tr.T("play.jumps", v.state.Powers(game.Jump)))
+	}
+	if b.Count(game.BreakItem) > 0 {
+		parts = append(parts, tr.T("play.breaks", v.state.Powers(game.Break)))
 	}
 	return strings.Join(parts, "   ")
 }
@@ -381,6 +410,8 @@ func (v *playView) cell(pos game.Pos) (string, tcell.Style) {
 		return glyphDoor, styleKey
 	case tile == game.JumpItem:
 		return glyphJump, stylePower
+	case tile == game.BreakItem:
+		return glyphBreak, stylePower
 	case tile == game.Button:
 		return glyphButton, styleGate
 	case tile == game.GateOpen || tile == game.GateClosed:

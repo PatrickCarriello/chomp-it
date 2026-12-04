@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-04 (10 idiomas).
+> Última revisão: 2026-12-04 (tela de ajuda).
 
 ## 1. Conceito
 
@@ -150,7 +150,9 @@ Distribuição proposta para a v1.0, em 10 "mundos" de 10 fases:
    disponível e barra de teclas.
 4. **Vitória / derrota:** resultado, tempos, pontuação e as opções Próxima, Repetir e Mapa.
 5. **Opções:** idioma, tecla de ação (`Espaço` / `F` / `Z`) e esquema de cores.
-6. **Ajuda:** legenda dos elementos já desbloqueados.
+6. **Ajuda** ✅ (no menu inicial e na pausa): legenda dos elementos já desbloqueados, com o desenho
+   e o efeito de cada um. Os que o jogador ainda não encontrou ficam escondidos, com o aviso de que
+   outros aparecem conforme ele avança.
 
 ## 8. Idiomas
 

@@ -94,11 +94,13 @@ func newPlayView(a *App, index int) *playView {
 	v.pause.items = []menuItem{
 		{label: t("pause.continue"), run: func() { v.setPaused(false) }},
 		{label: t("pause.restart"), run: v.restart},
+		// The clock stays stopped while reading the help.
+		{label: t("pause.help"), run: func() { a.show(newHelp(a, func() { a.show(v) })) }},
 		{label: t("pause.map"), run: func() { v.leave(); a.show(newLevelMap(a)) }},
 		{label: t("pause.main_menu"), run: func() { v.leave(); a.show(newMainMenu(a)) }},
 	}
 	if a.reload != nil { // testing one level: no map, no menu
-		v.pause.items = append(v.pause.items[:2], menuItem{label: t("menu.quit"), run: a.Quit})
+		v.pause.items = append(v.pause.items[:3], menuItem{label: t("menu.quit"), run: a.Quit})
 	}
 	v.load(index)
 	return v

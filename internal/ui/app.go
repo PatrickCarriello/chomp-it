@@ -158,9 +158,13 @@ func (a *App) Quit() {
 
 // show switches to v. When testing a single level, leaving it quits.
 func (a *App) show(v view) {
-	if _, ok := v.(*playView); a.reload != nil && !ok {
-		a.quit = true
-		return
+	switch v.(type) {
+	case *playView, *help:
+	default:
+		if a.reload != nil { // testing one level: leaving it quits
+			a.quit = true
+			return
+		}
 	}
 	a.view = v
 }

@@ -6,6 +6,7 @@
   "menu.continue": "Weiterspielen",
   "menu.map": "Levelkarte",
   "menu.options": "Optionen",
+  "menu.help": "Hilfe",
   "menu.quit": "Beenden",
   "menu.hint": "↑↓ wählen   Enter bestätigen",
 
@@ -45,6 +46,7 @@
   "pause.title": "Pause",
   "pause.continue": "Weiterspielen",
   "pause.restart": "Level neu starten",
+  "pause.help": "Hilfe",
   "pause.map": "Levelkarte",
   "pause.main_menu": "Hauptmenü",
 
@@ -69,6 +71,24 @@
 
   "error.terminal_small": "Vergrößere das Terminal auf %dx%d (jetzt %dx%d)",
   "error.save_failed": "Dein Fortschritt konnte nicht gespeichert werden",
+
+  "help.title": "Was du auf dem Spielfeld siehst",
+  "help.more": "Weiteres taucht im Lauf des Spiels auf.",
+  "help.hint": "Esc zurück",
+  "legend.player": "Du",
+  "legend.floor": "Feld: einmal überqueren",
+  "legend.stone": "Stein: schon überquert",
+  "legend.wall": "Mauer",
+  "legend.double": "Doppelfeld: zweimal überqueren (beim ersten Mal reißt es)",
+  "legend.arrow": "Pfeil: nur in Pfeilrichtung überqueren",
+  "legend.teleport": "Teleporter: rein in einen Buchstaben, raus aus dem anderen",
+  "legend.ice": "Eis: du rutschst, bis dich etwas aufhält",
+  "legend.key": "Schlüssel: nimm ihn, um eine Tür zu öffnen",
+  "legend.door": "Tür: kostet beim Überqueren einen Schlüssel",
+  "legend.button": "Knopf: öffnet geschlossene Gitter, schließt offene",
+  "legend.gate": "Gitter, zu und offen: nur offen überqueren",
+  "legend.jump": "Sprung: Aktionstaste, dann Richtung, um ein Feld zu überspringen",
+  "legend.break": "Bruch: Aktionstaste, dann Richtung, um auf einen Stein zu treten",
 
   "hint.arrows": "Pfeilfelder kann man nur in Pfeilrichtung überqueren.",
   "hint.double": "Rautenfelder muss man zweimal überqueren.",

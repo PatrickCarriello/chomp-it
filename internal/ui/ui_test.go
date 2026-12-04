@@ -534,7 +534,7 @@ func TestHelpHidesLockedElements(t *testing.T) {
 	}
 	f.press(esc)
 	f.see("Paused")
-	f.press(esc, right, right) // win level a: b is unlocked
+	f.press(esc, right, right)             // win level a: b is unlocked
 	f.press(enter, esc, down, down, enter) // next level b, pause > Help
 	f.see("Jump: action key")
 }

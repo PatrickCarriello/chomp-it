@@ -12,6 +12,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      # Publishes to the Snap Store; skipped when unset. See docs/RELEASING.md.
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -21,6 +24,9 @@ jobs:
           go-version-file: go.mod
       - name: Test
         run: go test ./...
+      - name: Install snapcraft
+        if: env.SNAPCRAFT_STORE_CREDENTIALS != ''
+        run: sudo snap install snapcraft --classic
       - uses: sigstore/cosign-installer@v3
       - uses: goreleaser/goreleaser-action@v7
         with:
@@ -31,3 +37,5 @@ jobs:
           # Publishes to Homebrew, Scoop and winget; skipped when unset.
           # See docs/RELEASING.md.
           PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+          # Publishes to the AUR; skipped when unset.
+          AUR_KEY: ${{ secrets.AUR_KEY }}

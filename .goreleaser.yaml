@@ -129,6 +129,50 @@ winget:
           branch: master
     skip_upload: '{{ if isEnvSet "PACKAGES_TOKEN" }}false{{ else }}true{{ end }}'
 
+# Arch User Repository: a chomp-it-bin package, pushed over SSH with the
+# AUR_KEY secret; skipped without it.
+aurs:
+  - name: chomp-it-bin
+    homepage: https://github.com/PatrickCarriello/chomp-it
+    description: Turn-based puzzle game for the terminal
+    license: MIT
+    maintainers:
+      - Patrick Carriello Alves (Snake) <39910866+PatrickCarriello@users.noreply.github.com>
+    provides: [chomp-it]
+    conflicts: [chomp-it]
+    git_url: ssh://aur@aur.archlinux.org/chomp-it-bin.git
+    private_key: '{{ envOrDefault "AUR_KEY" "" }}'
+    skip_upload: '{{ if isEnvSet "AUR_KEY" }}false{{ else }}true{{ end }}'
+    commit_author:
+      name: Patrick Carriello Alves (Snake)
+      email: 39910866+PatrickCarriello@users.noreply.github.com
+    package: |-
+      install -Dm755 ./chomp-it "${pkgdir}/usr/bin/chomp-it"
+      install -Dm644 ./LICENSE "${pkgdir}/usr/share/licenses/chomp-it/LICENSE"
+      install -Dm644 ./docs/chomp-it.6 "${pkgdir}/usr/share/man/man6/chomp-it.6"
+
+# Snap Store. Built when the SNAPCRAFT_STORE_CREDENTIALS secret is set (and
+# in CI, which sets SNAP_CHECK), and uploaded to the stable channel.
+snapcrafts:
+  - name: chomp-it
+    title: Chomp It!
+    summary: Turn-based puzzle game for the terminal
+    description: |-
+      Cross every cell of the board, but plan your path: each cell turns to
+      stone as soon as you leave it. 100 levels in 10 worlds, in 10 languages.
+    icon: packaging/chomp-it.svg
+    license: MIT
+    base: core24
+    grade: stable
+    confinement: strict
+    publish: true
+    disable: '{{ if or (isEnvSet "SNAPCRAFT_STORE_CREDENTIALS") (isEnvSet "SNAP_CHECK") }}false{{ else }}true{{ end }}'
+    apps:
+      chomp-it:
+        command: chomp-it
+        # --play reads level files from the player's home.
+        plugs: [home]
+
 # checksums.txt is signed with Sigstore's keyless signing: the signature
 # proves the file was made by this repository's release workflow.
 signs:

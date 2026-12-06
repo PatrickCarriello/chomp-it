@@ -37,7 +37,11 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Install snapcraft
+        run: sudo snap install snapcraft --classic
       - uses: goreleaser/goreleaser-action@v7
+        env:
+          SNAP_CHECK: "1" # builds the snaps, which releases only do for the store
         with:
           version: "~> v2"
           # Signing needs the release workflow's identity.
@@ -56,9 +60,12 @@ jobs:
           /usr/games/chomp-it --version
           man -w chomp-it
           APPIMAGE_EXTRACT_AND_RUN=1 dist/appimage/*_x86_64.AppImage --version
+          test "$(ls dist/*.snap | wc -l)" = 2
+          sudo snap install --dangerous dist/*_amd64.snap
+          /snap/bin/chomp-it --version
       - name: Check package manager manifests
         run: |
-          for name in chomp-it.rb chomp-it.json PatrickCarriello.ChompIt.yaml; do
+          for name in chomp-it.rb chomp-it.json PatrickCarriello.ChompIt.yaml chomp-it-bin.pkgbuild; do
             f=$(find dist -name "$name" | head -1)
             test -n "$f" || { echo "missing $name"; exit 1; }
             echo "== $f"; cat "$f"
@@ -71,6 +78,7 @@ jobs:
             dist/*.zip
             dist/*.deb
             dist/appimage/*.AppImage
+            dist/*.snap
             dist/checksums.txt
           retention-days: 7
 

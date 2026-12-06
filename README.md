@@ -15,7 +15,18 @@ but plan your path: each cell turns to stone as soon as you leave it.
 
 ## Install
 
-Download the file for your system from the
+With a package manager:
+
+```sh
+brew install PatrickCarriello/tap/chomp-it                                  # macOS
+scoop bucket add chomp-it https://github.com/PatrickCarriello/scoop-bucket  # Windows
+scoop install chomp-it
+```
+
+On Linux, use the `.deb`, the AppImage or the `.tar.gz` below. Homebrew
+works on Linux too, for those who already use it.
+
+Or download the file for your system from the
 [latest release](https://github.com/PatrickCarriello/chomp-it/releases/latest)
 (`amd64` is for most PCs, `arm64` for ARM machines such as Apple Silicon Macs):
 

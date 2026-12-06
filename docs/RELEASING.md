@@ -20,10 +20,12 @@ then [GoReleaser](https://goreleaser.com) with [.goreleaser.yaml](../.goreleaser
 | [Homebrew](https://brew.sh) tap | a cask in `PatrickCarriello/homebrew-tap` | `PACKAGES_TOKEN` |
 | [Scoop](https://scoop.sh) bucket | a manifest in `PatrickCarriello/scoop-bucket` | `PACKAGES_TOKEN` |
 | [winget](https://learn.microsoft.com/windows/package-manager/) | a pull request to `microsoft/winget-pkgs` | `PACKAGES_TOKEN` |
+| [AUR](https://aur.archlinux.org) | the `chomp-it-bin` package | `AUR_KEY` |
+| [Snap Store](https://snapcraft.io) | the `chomp-it` snap, in the stable channel | `SNAPCRAFT_STORE_CREDENTIALS` |
 
-Without the `PACKAGES_TOKEN` secret, the last three are skipped and the
-release still succeeds. CI builds all of it on every pull request, without
-publishing or signing.
+A channel whose secret is missing is skipped, and the release still
+succeeds. CI builds all of it on every pull request, without publishing or
+signing, and installs the `.deb` and the snap to run them.
 
 ## One-time setup for Homebrew, Scoop and winget
 
@@ -41,7 +43,7 @@ publishing or signing.
 The next release then also publishes to those channels. Players install with:
 
 ```sh
-brew install PatrickCarriello/tap/chomp-it                               # macOS, Linux
+brew install PatrickCarriello/tap/chomp-it                               # macOS (Linux too)
 scoop bucket add chomp-it https://github.com/PatrickCarriello/scoop-bucket  # Windows
 scoop install chomp-it
 winget install PatrickCarriello.ChompIt                                  # Windows
@@ -53,6 +55,39 @@ submission may get questions in the pull request.
 
 The binaries are not signed, so the Homebrew cask removes macOS's quarantine
 flag when installing, and Windows may still show SmartScreen.
+
+## One-time setup for the AUR
+
+1. Create an account at <https://aur.archlinux.org/register>.
+2. Make an SSH key without a passphrase, only for this:
+   `ssh-keygen -t ed25519 -N "" -C chomp-it-aur -f aur_key`.
+3. Paste `aur_key.pub` into "SSH Public Key" in your AUR account settings.
+4. Add the contents of `aur_key` (the private key) as the `AUR_KEY` Actions
+   secret of the **chomp-it** repository, then delete both files.
+
+The first release with the secret creates the package; there is nothing to
+register before. Players install with an AUR helper, such as
+`yay -S chomp-it-bin`.
+
+## One-time setup for the Snap Store
+
+1. Create an account at <https://snapcraft.io/account> and install snapcraft
+   (`sudo snap install snapcraft --classic`).
+2. Reserve the name: `snapcraft login`, then `snapcraft register chomp-it`.
+3. Export credentials that can only upload this snap:
+
+   ```sh
+   snapcraft export-login --snaps=chomp-it \
+     --acls package_access,package_push,package_update,package_release creds.txt
+   ```
+
+4. Add the contents of `creds.txt` as the `SNAPCRAFT_STORE_CREDENTIALS`
+   Actions secret of the **chomp-it** repository, then delete the file. The
+   credentials expire after a year by default; export new ones then.
+
+The snap is strictly confined. It may read files in the player's home, for
+`--play`. Players install with `sudo snap install chomp-it`. The first upload
+of a new snap may wait for a manual review in the store.
 
 ## Checking a download
 

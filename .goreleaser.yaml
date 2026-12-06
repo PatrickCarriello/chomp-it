@@ -65,12 +65,14 @@ nfpms:
 # The package manager entries below are published to repositories of their
 # own, with the PACKAGES_TOKEN secret; without it they are skipped. See
 # docs/RELEASING.md.
+# A token must be exactly "{{ .Env.NAME }}": GoReleaser allows no other
+# template there. skip_upload is checked first, so it is never read when unset.
 homebrew_casks:
   - name: chomp-it
     repository:
       owner: PatrickCarriello
       name: homebrew-tap
-      token: '{{ envOrDefault "PACKAGES_TOKEN" "" }}'
+      token: "{{ .Env.PACKAGES_TOKEN }}"
     skip_upload: '{{ if isEnvSet "PACKAGES_TOKEN" }}false{{ else }}true{{ end }}'
     homepage: https://github.com/PatrickCarriello/chomp-it
     description: Turn-based puzzle game for the terminal
@@ -90,7 +92,7 @@ scoops:
     repository:
       owner: PatrickCarriello
       name: scoop-bucket
-      token: '{{ envOrDefault "PACKAGES_TOKEN" "" }}'
+      token: "{{ .Env.PACKAGES_TOKEN }}"
     skip_upload: '{{ if isEnvSet "PACKAGES_TOKEN" }}false{{ else }}true{{ end }}'
     homepage: https://github.com/PatrickCarriello/chomp-it
     description: Turn-based puzzle game for the terminal
@@ -118,7 +120,7 @@ winget:
       owner: PatrickCarriello
       name: winget-pkgs
       branch: "chomp-it-{{ .Version }}"
-      token: '{{ envOrDefault "PACKAGES_TOKEN" "" }}'
+      token: "{{ .Env.PACKAGES_TOKEN }}"
       pull_request:
         enabled: true
         base:

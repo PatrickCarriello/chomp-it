@@ -97,7 +97,11 @@ jobs:
       - name: Build
         run: dpkg-buildpackage -us -uc -b
       - name: Lintian
-        run: lintian --info --display-info --fail-on error,warning ../chomp-it_*.changes
+        # initial-upload-closes-no-bugs: the changelog must close the ITP bug,
+        # which does not exist yet (docs/DEBIAN.md). Remove it from here then.
+        run: >-
+          lintian --info --display-info --fail-on error,warning
+          --suppress-tags initial-upload-closes-no-bugs ../chomp-it_*.changes
       - name: Install and run
         run: |
           apt-get install -y ../chomp-it_*.deb

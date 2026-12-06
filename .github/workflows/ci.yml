@@ -82,6 +82,28 @@ jobs:
             dist/checksums.txt
           retention-days: 7
 
+  # Builds the Debian package as Debian would: offline, with the Go
+  # libraries packaged in Debian unstable, then checks it with lintian.
+  debian:
+    runs-on: ubuntu-latest
+    container: debian:sid
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential devscripts lintian man-db
+          apt-get build-dep -y .
+      - name: Build
+        run: dpkg-buildpackage -us -uc -b
+      - name: Lintian
+        run: lintian --info --display-info --fail-on error,warning ../chomp-it_*.changes
+      - name: Install and run
+        run: |
+          apt-get install -y ../chomp-it_*.deb
+          /usr/games/chomp-it --version
+          man -w chomp-it
+
   test:
     strategy:
       fail-fast: false

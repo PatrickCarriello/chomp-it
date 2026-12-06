@@ -9,3 +9,11 @@
 .vscode/
 *.swp
 .DS_Store
+
+# Debian package build output
+/_build/
+/debian/.debhelper/
+/debian/chomp-it/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/*.substvars

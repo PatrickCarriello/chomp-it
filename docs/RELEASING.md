@@ -43,7 +43,7 @@ signing, and installs the `.deb` and the snap to run them.
 The next release then also publishes to those channels. Players install with:
 
 ```sh
-brew install PatrickCarriello/tap/chomp-it                               # macOS, Linux
+brew install PatrickCarriello/tap/chomp-it                               # macOS (Linux too)
 scoop bucket add chomp-it https://github.com/PatrickCarriello/scoop-bucket  # Windows
 scoop install chomp-it
 winget install PatrickCarriello.ChompIt                                  # Windows

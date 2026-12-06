@@ -65,7 +65,7 @@ jobs:
           /snap/bin/chomp-it --version
       - name: Check package manager manifests
         run: |
-          for name in chomp-it.rb chomp-it.json PatrickCarriello.ChompIt.yaml PKGBUILD; do
+          for name in chomp-it.rb chomp-it.json PatrickCarriello.ChompIt.yaml chomp-it-bin.pkgbuild; do
             f=$(find dist -name "$name" | head -1)
             test -n "$f" || { echo "missing $name"; exit 1; }
             echo "== $f"; cat "$f"

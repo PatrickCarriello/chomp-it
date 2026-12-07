@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: chomp-it
-Upstream-Contact: Patrick Carriello Alves (Snake) <39910866+PatrickCarriello@users.noreply.github.com>
+Upstream-Contact: Patrick Carriello Alves <patrickcarriello@gmail.com>
 Source: https://github.com/PatrickCarriello/chomp-it
 
 Files: *

@@ -12,30 +12,30 @@ LTS included, never receive it.
 
 ## Steps that need the maintainer
 
-1. **A real e-mail address.** The maintainer address in `debian/control`,
-   `debian/changelog` and `debian/copyright` is the GitHub noreply address,
-   which cannot receive mail. Debian sends bug reports and its review there,
-   so replace it before filing anything.
-2. **File an ITP** (Intent To Package) bug against the `wnpp` pseudo-package,
-   with `reportbug wnpp` (choose "ITP") or by mail to `submit@bugs.debian.org`.
-   It gives a bug number, `#NNNNNNN`.
-3. **Close the ITP** in `debian/changelog`:
-   `* Initial release. (Closes: #NNNNNNN)`. Then remove
+1. **File an ITP** (Intent To Package) bug against the `wnpp` pseudo-package,
+   by plain-text mail to `submit@bugs.debian.org` (or with `reportbug wnpp`).
+   The reply gives a bug number, `#NNNNNNN`.
+2. **Close the ITP** in `debian/changelog`:
+   `* Initial release. (Closes: #NNNNNNN)`, and remove
    `--suppress-tags initial-upload-closes-no-bugs` from the `debian` job in
    `.github/workflows/ci.yml`.
-4. **Build and sign a source package** from the release tarball. Debian needs
-   an OpenPGP key for that:
+3. **Tag the release** that `debian/changelog` names (`v1.0.2` for
+   `1.0.2-1`). The Debian source package is that tag plus `debian/`; a source
+   tree with changes outside `debian/` would not build.
+4. **Make an OpenPGP key**, add it to the mentors.debian.net account and sign
+   the source package with it:
 
    ```sh
-   git archive --prefix=chomp-it-1.0.1/ -o ../chomp-it_1.0.1.orig.tar.gz v1.0.1
-   dpkg-buildpackage -S -sa      # signs with your key
+   git checkout v1.0.2
+   git archive --prefix=chomp-it-1.0.2/ -o ../chomp-it_1.0.2.orig.tar.gz v1.0.2
+   dpkg-buildpackage -S -sa -d   # -d: the build dependencies are checked in CI
    ```
 
-5. **Upload to [mentors.debian.net](https://mentors.debian.net)** with `dput`,
-   then file an RFS (Request For Sponsorship) bug against the
-   `sponsorship-requests` pseudo-package. The Debian Go Packaging Team and the
-   Debian Games Team are the natural sponsors; their mailing lists welcome
-   RFS mails.
+5. **Upload to [mentors.debian.net](https://mentors.debian.net)** with
+   `dput mentors ../chomp-it_1.0.2-1_source.changes`, then file an RFS
+   (Request For Sponsorship) bug against the `sponsorship-requests`
+   pseudo-package. The Debian Go Packaging Team and the Debian Games Team are
+   the natural sponsors.
 6. **After the sponsor uploads it**, the package waits in the NEW queue (days
    to weeks), then lands in unstable.
 

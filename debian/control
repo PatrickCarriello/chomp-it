@@ -1,7 +1,7 @@
 Source: chomp-it
 Section: games
 Priority: optional
-Maintainer: Patrick Carriello Alves (Snake) <39910866+PatrickCarriello@users.noreply.github.com>
+Maintainer: Patrick Carriello Alves <patrickcarriello@gmail.com>
 Build-Depends: debhelper-compat (= 13),
                dh-sequence-golang,
                golang-any,

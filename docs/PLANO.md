@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-06 (v1.0.1 publicada; AUR e Snap configurados).
+> Última revisão: 2026-12-06 (pasta `debian/` com build no CI; passos para o Debian em `docs/DEBIAN.md`).
 
 ## 1. Conceito
 
@@ -293,8 +293,10 @@ opcional e paga.
 Para `sudo apt install chomp-it` funcionar no Ubuntu **sem PPA**, o caminho é entrar no Debian. O
 Ubuntu importa os pacotes do Debian automaticamente para o *universe*.
 
-1. **Pré-requisitos:** licença livre, `debian/copyright` exato, man page, build sem acesso à rede e
-   todas as dependências já empacotadas no Debian.
+1. **Pré-requisitos** ✅: licença livre, `debian/copyright` exato, man page, build sem acesso à rede e
+   todas as dependências já empacotadas no Debian. A pasta `debian/` é testada no CI num container
+   Debian sid, só com as bibliotecas do Debian e sem avisos do `lintian` além do ITP (ver
+   `docs/DEBIAN.md`).
 2. **Abrir um bug ITP** (Intent To Package) contra o pseudo-pacote `wnpp`.
 3. **Empacotar** com `dh-make-golang` e `dh-golang`, seção `games`, binário em `/usr/games/chomp-it`,
    sem nenhum aviso do `lintian`.

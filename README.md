@@ -95,6 +95,8 @@ Releases are built by [GoReleaser](https://goreleaser.com) from
 pull request (the `packages` artifact) without publishing them. Pushing a tag
 publishes a GitHub release, with a signed `checksums.txt`, and can also publish
 to Homebrew, Scoop and winget: see [docs/RELEASING.md](docs/RELEASING.md).
+[debian/](debian/) builds the Debian package; [docs/DEBIAN.md](docs/DEBIAN.md)
+explains the way into Debian and Ubuntu.
 
 ## Levels
 

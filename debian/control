@@ -1,0 +1,31 @@
+Source: chomp-it
+Section: games
+Priority: optional
+Maintainer: Patrick Carriello Alves <patrickcarriello@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-sequence-golang,
+               golang-any,
+               golang-github-gdamore-tcell.v2-dev (>= 2.13),
+               golang-github-rivo-uniseg-dev (>= 0.4),
+               golang-golang-x-sys-dev,
+Standards-Version: 4.7.2
+Homepage: https://github.com/PatrickCarriello/chomp-it
+Rules-Requires-Root: no
+XS-Go-Import-Path: github.com/PatrickCarriello/chomp-it
+Testsuite: autopkgtest-pkg-go
+
+Package: chomp-it
+Architecture: any
+Depends: ${misc:Depends},
+         ${shlibs:Depends},
+Built-Using: ${misc:Built-Using},
+Static-Built-Using: ${misc:Static-Built-Using},
+Description: turn-based puzzle game for the terminal
+ Chomp It! is a puzzle game played in the terminal. On each board the
+ player must cross every cell, but each cell turns to stone as soon as
+ it is left, so the path has to be planned.
+ .
+ The game has 100 levels in 10 worlds, each bringing a new kind of cell
+ or power: double cells, arrows, teleports, ice, keys and doors, buttons
+ and gates, jumps and breaks. It is translated into 10 languages and
+ needs no mouse and no graphical environment.

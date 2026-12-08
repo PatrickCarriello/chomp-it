@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-08 (ITP no Debian encerrado; Debian adiado até o jogo ter usuários).
+> Última revisão: 2026-12-08 (passos futuros para o Debian e para assinar os binários do macOS).
 
 ## 1. Conceito
 
@@ -277,7 +277,8 @@ Com mais de 100 fases e +50 por versão, as ferramentas viram prioridade:
 | **5. Conteúdo v1.0** ✅ | Elementos 3 a 8 implementados, 100 fases, 10 idiomas, ajuda e legenda, man page. Um PR por elemento (com o seu mundo de 10 fases), depois idiomas, ajuda e man page |
 | **6. Polimento** ✅ | Fallback para 16 cores, respeito a `NO_COLOR`, temas de cores, `--version`, `--help`, `--reset-progress` |
 | **7. Distribuição rápida** | §11.A |
-| **8. Repositórios oficiais** | §11.B |
+| **8. Repositórios oficiais** | §11.B (adiado até o jogo ter usuários) |
+| **9. Assinatura no macOS** | §11.C (quando houver conta de desenvolvedor Apple) |
 
 ## 11. Publicação
 
@@ -312,22 +313,96 @@ Ubuntu importa os pacotes do Debian automaticamente para o *universe*.
 > de pacote) ou alguém do Debian interessado, de preferência sondando antes a lista do Debian Games
 > Team (`debian-devel-games@lists.debian.org`). A pasta `debian/` continua no repositório e no CI.
 
-1. **Pré-requisitos** ✅: licença livre, `debian/copyright` exato, man page, build sem acesso à rede e
-   todas as dependências já empacotadas no Debian. A pasta `debian/` é testada no CI num container
-   Debian sid, só com as bibliotecas do Debian e sem avisos do `lintian` além do ITP (ver
-   `docs/DEBIAN.md`).
-2. **Abrir um bug ITP** (Intent To Package) contra o pseudo-pacote `wnpp`.
-3. **Empacotar** com `dh-make-golang` e `dh-golang`, seção `games`, binário em `/usr/games/chomp-it`,
-   sem nenhum aviso do `lintian`.
-4. **Enviar ao mentors.debian.net** e pedir um sponsor. O Debian Games Team e o Debian Go Packaging
-   Team são os mais indicados.
-5. **Caminho no Debian:** `unstable`, depois a fila NEW (de dias a semanas), depois `testing`, depois a
-   próxima versão estável.
-6. **Ubuntu:** o pacote é sincronizado para a próxima versão do Ubuntu cujo *Debian Import Freeze*
-   ainda não passou. Versões já lançadas, incluindo as LTS, **não** recebem o pacote; para elas ficam
-   o Snap e o PPA.
-7. **Atualizações** (+50 fases por versão): basta um novo upload ao Debian a cada versão, sem novo ITP.
-8. **Fedora (opcional):** *package review* no Bugzilla com sponsor.
+**Pré-requisitos** ✅: licença livre, `debian/copyright` exato, man page, build sem acesso à rede e
+todas as dependências já empacotadas no Debian. A pasta `debian/` é testada no CI num container Debian
+sid, só com as bibliotecas do Debian e sem avisos do `lintian` além do ITP. Os comandos de cada passo
+estão em `docs/DEBIAN.md`.
+
+#### Passos para quando retomar
+1. **Esperar o gatilho:** sinais de uso (downloads nas releases, estrelas, pedidos de pacote nas
+   issues) ou um desenvolvedor Debian interessado no jogo.
+2. **Sondar antes de abrir bug:** escrever para `debian-devel-games@lists.debian.org` apresentando o
+   jogo (link, quem usa, pacote pronto e testado no CI) e perguntar se o time aceitaria o pacote e se
+   alguém patrocinaria o envio. Só seguir se houver interesse.
+3. **ITP:** reabrir o #1156774 (mensagem `reopen 1156774` para `control@bugs.debian.org`) ou abrir um
+   novo com `reportbug wnpp`. A justificativa precisa dizer **quem usa o jogo**, o que ele traz que os
+   jogos de puzzle do Debian não têm, que o mantenedor vai cuidar do pacote e quem é o sponsor, se já
+   houver um.
+4. **Atualizar `debian/`:** nova entrada em `debian/changelog` para a versão atual (`X.Y.Z-1`) com
+   `* Initial release. (Closes: #NNNNNNN)`, e tirar `--suppress-tags initial-upload-closes-no-bugs` do
+   job `debian` do CI. Conferir que o job passa: as bibliotecas do sid mudam com o tempo.
+5. **Tag** `vX.Y.Z` da versão que o changelog cita (a release normal). O pacote-fonte é essa tag mais
+   `debian/`.
+6. **Chave OpenPGP:** criar, publicar e cadastrar na conta do mentors.debian.net.
+7. **Pacote-fonte assinado:** `git archive` da tag como `.orig.tar.gz`, depois `dpkg-buildpackage -S
+   -sa -d`, depois `dput mentors`.
+8. **Pedir sponsor:** abrir um bug RFS contra `sponsorship-requests`, com o modelo que o mentors gera.
+   O Debian Games Team e o Debian Go Packaging Team são os mais indicados.
+9. **Revisão:** atender os pedidos do sponsor, que pode mover `debian/` para o salsa.debian.org.
+10. **Caminho no Debian:** fila NEW (de dias a semanas), depois `unstable`, depois `testing`, depois a
+    próxima versão estável.
+11. **Ubuntu:** o pacote é sincronizado para a próxima versão do Ubuntu cujo *Debian Import Freeze*
+    ainda não passou. Versões já lançadas, incluindo as LTS, **não** recebem o pacote; para elas ficam
+    o Snap e o PPA.
+12. **Atualizações** (+50 fases por versão): nova entrada no changelog e novo upload pelo sponsor, sem
+    novo ITP. Depois de alguns envios dá para pedir o status de *Debian Maintainer* e enviar sem
+    sponsor.
+13. **Fedora (opcional):** *package review* no Bugzilla com sponsor.
+
+### C. Assinatura e notarização no macOS (quando houver conta de desenvolvedor Apple)
+Hoje os binários do macOS não são assinados. O macOS bloqueia o arquivo baixado pelo navegador; o
+cask do Homebrew remove a marca de quarentena na instalação, e o README ensina o `xattr` para quem
+baixa o `.tar.gz`. Com um certificado **Developer ID** e a **notarização** (a Apple analisa o binário
+na nuvem e registra que ele foi aprovado), o jogo abre sem aviso e o cask não precisa mais remover a
+quarentena.
+
+- **Não é a App Store:** um jogo de terminal não vai para a Mac App Store. A distribuição continua
+  pelas releases do GitHub e pelo Homebrew.
+- **Não precisa de Mac para assinar:** o GoReleaser assina e notariza no Linux do CI (seção
+  `notarize.macos`, com a ferramenta quill). Um Mac só é necessário para testar o resultado.
+
+#### Passos
+1. **Conta:** inscrever-se no Apple Developer Program como pessoa física (US$ 99 por ano, Apple ID
+   com verificação em duas etapas). A aprovação leva de horas a dias.
+2. **Certificado Developer ID Application:**
+   - gerar a chave e o pedido de certificado (CSR) no Linux:
+     `openssl req -new -newkey rsa:2048 -nodes -keyout devid.key -out devid.csr -subj "/CN=Patrick Carriello Alves/C=BR"`;
+   - em *Certificates, Identifiers & Profiles*, criar um certificado **Developer ID Application**
+     com o `devid.csr` e baixar o `.cer`;
+   - juntar chave e certificado num `.p12` com senha:
+     `openssl x509 -inform DER -in developerID_application.cer -out devid.pem` e
+     `openssl pkcs12 -export -inkey devid.key -in devid.pem -out devid.p12`.
+3. **Chave da API do App Store Connect** (usada para notarizar): em *Users and Access → Integrations →
+   App Store Connect API*, criar uma *Team Key* com o papel **Developer**. Anotar o *Issuer ID* e o
+   *Key ID* e baixar o `.p8`, que só pode ser baixado uma vez.
+4. **Segredos do repositório chomp-it** (Actions):
+   - `MACOS_SIGN_P12`: `base64 -w0 devid.p12`;
+   - `MACOS_SIGN_PASSWORD`: a senha do `.p12`;
+   - `MACOS_NOTARY_ISSUER_ID` e `MACOS_NOTARY_KEY_ID`;
+   - `MACOS_NOTARY_KEY`: `base64 -w0` do `.p8`.
+
+   Guardar os originais (`devid.key`, `.p12`, `.p8`) num gerenciador de senhas e apagar as cópias
+   soltas.
+5. **PR de configuração:**
+   - seção `notarize.macos` no `.goreleaser.yaml`, ativa só quando `MACOS_SIGN_P12` existir
+     (`enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'`), com `wait: true` e `timeout: 20m`;
+   - os cinco segredos passados como variáveis de ambiente no `release.yml`;
+   - a configuração e a verificação documentadas no `docs/RELEASING.md`.
+6. **Testar numa release:** num Mac, baixar o `.tar.gz` pelo navegador e conferir:
+   - `codesign -dv --verbose=4 chomp-it` mostra `Authority=Developer ID Application: …`;
+   - `spctl -a -vvv -t install chomp-it` mostra `source=Notarized Developer ID`;
+   - o jogo abre com dois cliques, sem aviso.
+7. **Depois do teste, em outro PR:** tirar do cask o passo que remove a quarentena e tirar a dica do
+   `xattr` do README e do `docs/RELEASING.md`.
+
+#### Limitações
+- **Binário solto não leva o "carimbo" da notarização** (*staple*): na primeira execução, o macOS
+  consulta a Apple pela internet. Sem rede, pode mostrar o aviso uma vez.
+- **Validade:** o certificado vale 5 anos. Se a assinatura anual não for renovada, os binários já
+  notarizados continuam abrindo, mas as versões novas não podem ser notarizadas: remover os segredos
+  para que o `enabled` desligue a seção e as releases voltem a sair sem assinatura.
+- **Windows é outro processo:** o aviso do SmartScreen exige um certificado de assinatura de código
+  próprio, também pago.
 
 ## 12. Decisões em aberto
 

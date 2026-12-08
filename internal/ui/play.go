@@ -18,11 +18,11 @@ const cellWidth = 2
 const (
 	glyphWall   = "██"
 	glyphFloor  = "· "
-	glyphStone  = "▓▓"
+	glyphStone  = "▒▒"
 	glyphPlayer = "● "
 	// A double cell is a diamond until first crossed, then cracked.
 	glyphDouble  = "◇ "
-	glyphCracked = "░░"
+	glyphCracked = "◆ "
 	glyphIce     = "≈ "
 	glyphKey     = "¤ "
 	glyphDoor    = "▐▌"

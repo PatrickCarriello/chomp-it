@@ -44,3 +44,19 @@ func TestFormat(t *testing.T) {
 		}
 	}
 }
+
+func TestTarget(t *testing.T) {
+	cases := []struct{ moves, decisions, want int }{
+		{0, 0, 10},   // at least 10 s
+		{3, 0, 10},   // 3 s
+		{12, 0, 15},  // 12 s, rounded up to 15
+		{42, 17, 85}, // 42 + 42.5 = 84.5 s
+		{40, 15, 80}, // 40 + 37.5 = 77.5 s
+		{20, 4, 30},  // 20 + 10 = 30 s
+	}
+	for _, c := range cases {
+		if got := Target(c.moves, c.decisions); got != c.want {
+			t.Errorf("Target(%d, %d) = %d, want %d", c.moves, c.decisions, got, c.want)
+		}
+	}
+}

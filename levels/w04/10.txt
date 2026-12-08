@@ -1,5 +1,5 @@
 id: w04-l10
-target_time: 105
+target_time: 95
 ---
 ########
 #..S...###

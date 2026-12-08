@@ -1,5 +1,5 @@
 id: w09-l06
-target_time: 70
+target_time: 105
 ---
 ##########
 #...x..S.#

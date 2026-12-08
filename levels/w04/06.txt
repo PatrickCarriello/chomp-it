@@ -1,5 +1,5 @@
 id: w04-l06
-target_time: 65
+target_time: 50
 ---
 #########
 #b....b.#

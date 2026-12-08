@@ -1,5 +1,5 @@
 id: w03-l09
-target_time: 70
+target_time: 60
 ---
 ####
 #..##

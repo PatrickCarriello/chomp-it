@@ -7,6 +7,8 @@
 //	no undo    = +50% of base
 //	time bonus = up to +50% of base, falling linearly from 0 s to the
 //	             level's target time, and 0 from then on
+//
+// A level's target time comes from its difficulty (see Target).
 package score
 
 import (
@@ -29,6 +31,16 @@ func Compute(cells int, undoUsed bool, elapsed, target time.Duration) int {
 		total += int(int64(base/2) * int64(target-elapsed) / int64(target))
 	}
 	return total
+}
+
+// Target is the target time of a level, in seconds, from one of its
+// solutions: a second per move to play it, and two and a half seconds per
+// decision (a move where another move would lose) to think, rounded up to 5 s
+// and at least 10 s.
+func Target(moves, decisions int) int {
+	halves := 2*moves + 5*decisions
+	s := (halves + 1) / 2
+	return max(10, (s+4)/5*5)
 }
 
 // Format shows a duration as m:ss (or h:mm:ss), rounding down to the second.

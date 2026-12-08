@@ -1,5 +1,5 @@
 id: w02-l09
-target_time: 85
+target_time: 80
 ---
 ###########
 #.S.......#

@@ -134,15 +134,24 @@ Boards are at most 32×20. Optional `hint: hint.<name>` shows a translated tip
 above the board (texts in `internal/i18n/locales/`).
 The `id` must never change once released: saved progress refers to it.
 
+`target_time` (seconds) is the time under which a win earns a time bonus. It
+comes from the level's difficulty, measured along one solution: a second per
+move, plus 2.5 s per *decision* (a move where some other move would lose),
+rounded up to 5 s. Tests fail if a level's value is not that;
+`go run ./tools/levelcheck -fix-targets` rewrites it, and `levelgen` already
+prints it for its drafts.
+
 ### Designing levels
 
 ```sh
 # Play one file; R re-reads it from disk, so edit and retry. Nothing is saved.
 go run ./cmd/chomp-it --play levels/w01/03.txt
 
-# Prove levels solvable, count solutions, show one solution step by step.
+# Prove levels solvable, count solutions, measure the difficulty (moves and
+# decisions), check target times, show one solution step by step.
 go run ./tools/levelcheck                    # all levels
 go run ./tools/levelcheck -show my-level.txt
+go run ./tools/levelcheck -fix-targets       # rewrite wrong target times
 
 # Propose drafts (always solvable), hardest first, to pick from and polish.
 go run ./tools/levelgen -w 7 -h 6 -n 3

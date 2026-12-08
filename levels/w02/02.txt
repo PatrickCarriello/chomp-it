@@ -1,5 +1,5 @@
 id: w02-l02
-target_time: 40
+target_time: 35
 hint: hint.arrows
 ---
 #######

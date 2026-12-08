@@ -1,5 +1,5 @@
 id: w08-l01
-target_time: 30
+target_time: 25
 hint: hint.jump
 ---
 ####

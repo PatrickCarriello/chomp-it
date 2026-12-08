@@ -1,5 +1,5 @@
 id: w04-l01
-target_time: 35
+target_time: 25
 hint: hint.teleport
 ---
 #######

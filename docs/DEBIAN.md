@@ -6,6 +6,16 @@ against the Go libraries packaged in Debian unstable. CI builds it in a
 lintian, installs it and runs it. The game goes to `/usr/games/chomp-it`, with
 its man page, desktop entry and icon.
 
+**Status: postponed.** The first ITP,
+[#1156774](https://bugs.debian.org/1156774), was closed by a Debian developer
+on the day it was filed: being a new game is not a reason to package it.
+Debian rarely takes small new programs with no users, packaged by their own
+author. The plan is to try again once the game has users, or someone in Debian
+who wants it, after first asking on the Debian Games Team list
+(`debian-devel-games@lists.debian.org`). A new ITP, or this one reopened, must
+then say who uses the game and why Debian needs it. `debian/` stays, and CI
+keeps building it.
+
 Once the package is in Debian unstable, it moves to `testing`, and Ubuntu
 imports it into `universe` for its next release. Released Ubuntu versions,
 LTS included, never receive it.

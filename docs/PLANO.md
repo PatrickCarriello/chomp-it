@@ -40,9 +40,9 @@ Puzzle por turnos jogado no terminal. O personagem anda por um tabuleiro de casa
   primeira conclusão, se a fase ainda não tiver sido concluída.
 - Os dois tempos aparecem no mapa de fases e na tela de vitória.
 
-### Pontuação (proposta, a calibrar nos playtests)
+### Pontuação ✅
 Todas as vitórias têm o mesmo número de movimentos (um por casa), então movimentos não servem para
-pontuar. Proposta:
+pontuar. A fórmula:
 
 ```
 pontos = base + bônus_sem_desfazer + bônus_tempo
@@ -51,7 +51,18 @@ pontos = base + bônus_sem_desfazer + bônus_tempo
   bônus_tempo        = até 50% da base, decrescendo linearmente do 0 s até o "tempo-alvo" da fase
 ```
 
-- O tempo-alvo é definido por fase no próprio arquivo da fase.
+- Os pesos de 50% e 50% foram mantidos depois do playtest.
+- O **tempo-alvo** vem da dificuldade da fase, medida pelo solver ao longo de uma solução:
+  ```
+  tempo_alvo = 1 s por movimento + 2,5 s por decisão, arredondado para cima em 5 s (mínimo 10 s)
+  ```
+  Um *movimento* é uma tecla: um deslize no gelo conta 1, uma casa dupla conta 2. Uma *decisão* é um
+  passo em que alguma outra jogada perderia a fase: o momento em que é preciso pensar. A fórmula foi
+  calibrada pelo playtest dos mundos 1 a 3 (os 2 s por casa ficavam folgados nas fases fáceis e bons
+  nas difíceis): a 1-10 continua com 80 s, as fáceis ficam mais justas e as dos mundos 8 e 9 ganham
+  tempo.
+- O valor fica no arquivo da fase (`target_time`). Um teste exige que ele seja o da fórmula, e
+  `levelcheck -fix-targets` o reescreve.
 - Cada fase guarda a **melhor pontuação**. A pontuação total do jogador é a soma das melhores.
 - Não há estrelas, só a pontuação.
 
@@ -320,7 +331,8 @@ Ubuntu importa os pacotes do Debian automaticamente para o *universe*.
 
 ## 12. Decisões em aberto
 
-- [ ] Fórmula final da pontuação (o peso do tempo em relação ao desfazer) e o cálculo do tempo-alvo.
+- [x] Fórmula final da pontuação: **pesos de 50% e 50% mantidos**; o tempo-alvo passa a vir da dificuldade
+  da fase (1 s por movimento + 2,5 s por decisão).
 - [x] Árabe ou outro idioma no lugar: **alemão**.
 - [x] Licença: **MIT**.
 - [ ] Visual: caracteres e cores do personagem, das casas, das pedras e de cada elemento.

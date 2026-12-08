@@ -1,5 +1,5 @@
 id: w09-l04
-target_time: 50
+target_time: 85
 ---
 #########
 #.......#

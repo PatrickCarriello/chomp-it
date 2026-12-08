@@ -1,5 +1,5 @@
 id: w10-l05
-target_time: 80
+target_time: 75
 ---
 ########
 #..bgG.#

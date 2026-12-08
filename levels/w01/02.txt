@@ -1,5 +1,5 @@
 id: w01-l02
-target_time: 35
+target_time: 25
 ---
 ######
 #....#

@@ -1,10 +1,14 @@
 package main
 
 import (
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/PatrickCarriello/chomp-it/internal/level"
+	"github.com/PatrickCarriello/chomp-it/internal/score"
 	"github.com/PatrickCarriello/chomp-it/internal/solver"
 )
 
@@ -13,7 +17,7 @@ func TestReport(t *testing.T) {
 		grid, want string
 		ok         bool
 	}{
-		{"S.\n..", "ok  2 solutions", true},
+		{"S.\n..", "ok  2 solutions  (6 states)  3 moves  0 decisions", true},
 		{"..S..", "IMPOSSIBLE: more than one dead end", false},
 		{"#..\n..#\nS.#", "IMPOSSIBLE: no path", false}, // passes the quick checks
 	}
@@ -23,7 +27,7 @@ func TestReport(t *testing.T) {
 			t.Fatal(err)
 		}
 		var sb strings.Builder
-		ok := report(&sb, lv, solver.Options{Limit: 100}, true)
+		ok := report(&sb, lv, solver.Options{Limit: 100}, true).ok
 		if ok != c.ok || !strings.Contains(sb.String(), c.want) {
 			t.Errorf("%q: ok=%v output:\n%s\nwant ok=%v and %q", c.grid, ok, sb.String(), c.ok, c.want)
 		}
@@ -76,8 +80,36 @@ func TestDrawSolutionWithBreak(t *testing.T) {
 }
 
 func TestLoadShippedLevels(t *testing.T) {
-	levels, err := load("../../levels")
-	if err != nil || len(levels) == 0 {
-		t.Fatalf("load = %d levels, %v", len(levels), err)
+	entries, err := load("../../levels")
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("load = %d levels, %v", len(entries), err)
+	}
+	for _, e := range entries {
+		if !strings.HasSuffix(e.path, ".txt") {
+			t.Errorf("%s: path %q", e.level.ID, e.path)
+		}
+	}
+}
+
+func TestReportTarget(t *testing.T) {
+	lv, _ := level.Parse("t", "id: t\ntarget_time: 9\n---\nS.\n..\n.#")
+	v := report(io.Discard, lv, solver.Options{}, false)
+	if want := score.Target(4, 1); !v.ok || v.target != want {
+		t.Errorf("verdict = %+v, want ok and target %d", v, want)
+	}
+}
+
+func TestSetTarget(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "01.txt")
+	src := "; note\nid: t\ntarget_time: 99\n---\nS.\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := setTarget(path, 15); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(path)
+	if want := strings.Replace(src, "99", "15", 1); string(got) != want {
+		t.Errorf("file = %q, want %q", got, want)
 	}
 }

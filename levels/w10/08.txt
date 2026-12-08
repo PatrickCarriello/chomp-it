@@ -1,5 +1,5 @@
 id: w10-l08
-target_time: 80
+target_time: 85
 ---
 ###########
 #xkS~.....#

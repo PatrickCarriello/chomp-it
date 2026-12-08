@@ -45,6 +45,7 @@ import (
 
 	"github.com/PatrickCarriello/chomp-it/internal/game"
 	"github.com/PatrickCarriello/chomp-it/internal/level"
+	"github.com/PatrickCarriello/chomp-it/internal/score"
 	"github.com/PatrickCarriello/chomp-it/internal/solver"
 )
 
@@ -103,7 +104,7 @@ func main() {
 		if c.breaks > 0 {
 			fmt.Printf(", %d solutions without breaking", d.withoutBreaks)
 		}
-		fmt.Printf("\nid: draft-%d\ntarget_time: %d\n---\n%s\n", i+1, suggestTime(d.cells), d.grid)
+		fmt.Printf("\nid: draft-%d\ntarget_time: %d\n---\n%s\n", i+1, targetTime(d.grid), d.grid)
 	}
 	if len(drafts) == 0 {
 		fmt.Fprintln(os.Stderr, "levelgen: no draft found; lower -fill or raise -tries")
@@ -693,9 +694,16 @@ func junctions(b *game.Board) int {
 	return n
 }
 
-// suggestTime is a rough first target time: about two seconds per cell,
-// rounded up to 5 s. Tune it by playing.
-func suggestTime(cells int) int {
-	t := max(15, cells*2)
-	return (t + 4) / 5 * 5
+// targetTime is the target time of a draft, from its difficulty: the value
+// levelcheck requires once the draft becomes a level.
+func targetTime(grid string) int {
+	lv, err := level.Parse("draft", "id: d\ntarget_time: 1\n---\n"+grid)
+	if err != nil {
+		return 0
+	}
+	d, ok := solver.Measure(lv.Board)
+	if !ok {
+		return 0
+	}
+	return score.Target(d.Moves, d.Decisions)
 }

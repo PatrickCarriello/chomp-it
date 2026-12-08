@@ -64,10 +64,14 @@ func TestDraftsAreSolvable(t *testing.T) {
 	}
 }
 
-func TestSuggestTime(t *testing.T) {
-	for cells, want := range map[int]int{1: 15, 9: 20, 16: 35, 40: 80} {
-		if got := suggestTime(cells); got != want {
-			t.Errorf("suggestTime(%d) = %d, want %d", cells, got, want)
+func TestTargetTime(t *testing.T) {
+	for grid, want := range map[string]int{
+		"S...":                        10, // 3 moves
+		"S.\n..\n.#":                  10, // 4 moves, 1 decision: 6.5 s
+		strings.Repeat(".", 30) + "S": 30,
+	} {
+		if got := targetTime(grid); got != want {
+			t.Errorf("targetTime(%q) = %d, want %d", grid, got, want)
 		}
 	}
 }

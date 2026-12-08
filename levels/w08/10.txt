@@ -1,5 +1,5 @@
 id: w08-l10
-target_time: 90
+target_time: 105
 ---
 ###########
 #g.G~##.jS#

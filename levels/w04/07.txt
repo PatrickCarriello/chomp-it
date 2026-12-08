@@ -1,5 +1,5 @@
 id: w04-l07
-target_time: 65
+target_time: 60
 ---
 #########
 #.......#

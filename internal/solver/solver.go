@@ -53,16 +53,23 @@ func (r Result) Solvable() bool { return r.Solution != nil }
 
 // Search explores b from its start.
 func Search(b *game.Board, opts Options) Result {
+	if err := Check(b); err != nil {
+		return Result{Complete: true}
+	}
+	return SearchFrom(game.NewState(b), opts)
+}
+
+// SearchFrom explores the game from st, which it does not change. Solutions
+// are the actions that win from st.
+func SearchFrom(st *game.State, opts Options) Result {
 	if opts.Limit <= 0 {
 		opts.Limit = 1
 	}
 	s := &search{opts: opts, res: Result{Complete: true}}
-	st := game.NewState(b)
-	if st.Status() == game.Won {
+	switch {
+	case st.Status() == game.Won:
 		s.res.Solution, s.res.Solutions = []game.Action{}, 1
-		return s.res
-	}
-	if Check(b) == nil {
+	case st.Status() == game.Playing && viable(st):
 		s.walk(st)
 	}
 	return s.res

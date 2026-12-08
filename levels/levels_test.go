@@ -5,6 +5,7 @@ import (
 
 	"github.com/PatrickCarriello/chomp-it/internal/i18n"
 	"github.com/PatrickCarriello/chomp-it/internal/level"
+	"github.com/PatrickCarriello/chomp-it/internal/score"
 	"github.com/PatrickCarriello/chomp-it/internal/solver"
 	"github.com/PatrickCarriello/chomp-it/levels"
 )
@@ -41,6 +42,24 @@ func TestShippedHintsAreTranslated(t *testing.T) {
 	for _, lv := range all {
 		if lv.Hint != "" && !i18n.Has(lv.Hint) {
 			t.Errorf("%s: hint %q is not in internal/i18n/locales", lv.ID, lv.Hint)
+		}
+	}
+}
+
+// A level's target time comes from its difficulty. After changing a level, or
+// the formula, run: go run ./tools/levelcheck -fix-targets
+func TestShippedTargetsFollowDifficulty(t *testing.T) {
+	all, err := level.LoadAll(levels.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lv := range all {
+		d, ok := solver.Measure(lv.Board)
+		if !ok {
+			continue // reported by TestShippedLevelsAreSolvable
+		}
+		if want := score.Target(d.Moves, d.Decisions); lv.TargetTime != want {
+			t.Errorf("%s (%s): target_time is %ds, its difficulty gives %ds", lv.ID, lv.Name(), lv.TargetTime, want)
 		}
 	}
 }

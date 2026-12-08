@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-06 (pasta `debian/` com build no CI; passos para o Debian em `docs/DEBIAN.md`).
+> Última revisão: 2026-12-08 (ITP no Debian encerrado; Debian adiado até o jogo ter usuários).
 
 ## 1. Conceito
 
@@ -292,6 +292,14 @@ opcional e paga.
 ### B. Repositórios oficiais: Debian → Ubuntu (2 a 6 meses)
 Para `sudo apt install chomp-it` funcionar no Ubuntu **sem PPA**, o caminho é entrar no Debian. O
 Ubuntu importa os pacotes do Debian automaticamente para o *universe*.
+
+> **Situação (2026-12-08): adiado.** O ITP [#1156774](https://bugs.debian.org/1156774) foi
+> encerrado no mesmo dia por um desenvolvedor Debian: "é um jogo novo" não justifica um pacote. O
+> Debian costuma recusar programas novos e pequenos, sem usuários, empacotados pelo próprio autor.
+> **Decisão:** não insistir agora. Os usuários de Linux já têm o `.deb` e o AppImage das releases, o
+> Homebrew e, em breve, o Snap. Tentar de novo quando houver sinais de uso (downloads, estrelas, pedidos
+> de pacote) ou alguém do Debian interessado, de preferência sondando antes a lista do Debian Games
+> Team (`debian-devel-games@lists.debian.org`). A pasta `debian/` continua no repositório e no CI.
 
 1. **Pré-requisitos** ✅: licença livre, `debian/copyright` exato, man page, build sem acesso à rede e
    todas as dependências já empacotadas no Debian. A pasta `debian/` é testada no CI num container

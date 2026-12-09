@@ -63,6 +63,10 @@ jobs:
           test "$(ls dist/*.snap | wc -l)" = 2
           sudo snap install --dangerous dist/*_amd64.snap
           /snap/bin/chomp-it --version
+          unsquashfs -l dist/*_amd64.snap | grep -q meta/gui/icon.svg
+          # The Snap Store's own automated review, which rejected v1.0.2.
+          sudo snap install review-tools
+          for snap in dist/*.snap; do review-tools.snap-review "$snap"; done
       - name: Check package manager manifests
         run: |
           for name in chomp-it.rb chomp-it.json PatrickCarriello.ChompIt.yaml chomp-it-bin.pkgbuild; do

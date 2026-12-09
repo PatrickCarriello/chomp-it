@@ -160,13 +160,18 @@ snapcrafts:
     description: |-
       Cross every cell of the board, but plan your path: each cell turns to
       stone as soon as you leave it. 100 levels in 10 worlds, in 10 languages.
-    icon: packaging/chomp-it.svg
     license: MIT
     base: core24
     grade: stable
     confinement: strict
     publish: true
     disable: '{{ if or (isEnvSet "SNAPCRAFT_STORE_CREDENTIALS") (isEnvSet "SNAP_CHECK") }}false{{ else }}true{{ end }}'
+    # The store rejects an "icon" key in snap.yaml: a snap's icon is the file
+    # meta/gui/icon.svg instead.
+    extra_files:
+      - source: packaging/chomp-it.svg
+        destination: meta/gui/icon.svg
+        mode: 0644
     apps:
       chomp-it:
         command: chomp-it

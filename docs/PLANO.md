@@ -135,6 +135,32 @@ Distribuição proposta para a v1.0, em 10 "mundos" de 10 fases:
 **O mapa de fases é agrupado por mundo**, para não virar uma lista enorme quando o jogo passar de
 150 fases.
 
+### Dificuldade medida por mundo (2026-12-09)
+Médias por fase, medidas pelo `levelcheck`. *Decisão* é um passo em que outra jogada perderia a fase;
+*soluções* é a mediana do número de caminhos que vencem (menos = mais apertado).
+
+| Mundo | Tema | Casas | Movimentos | Decisões | Decisões por movimento | Tempo-alvo | 1ª → 10ª fase | Soluções |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Básico | 22 | 21 | 5,8 | 0,27 | 38 s | 15 → 80 s | 5,5 |
+| 2 | Setas | 31 | 30 | 10,8 | 0,36 | 60 s | 30 → 100 s | 1 |
+| 3 | Casa dupla | 26 | 27 | 7,0 | 0,26 | 47 s | 20 → 90 s | 19 |
+| 4 | Teleporte | 32 | 30 | 9,1 | 0,31 | 55 s | 25 → 95 s | 4,5 |
+| 5 | Gelo | 32 | 28 | 9,6 | 0,34 | 54 s | 20 → 75 s | 3 |
+| 6 | Chave e porta | 30 | 29 | 9,1 | 0,32 | 54 s | 30 → 90 s | 2,5 |
+| 7 | Botão e grade | 33 | 31 | 10,3 | 0,33 | 60 s | 25 → 95 s | 3,5 |
+| 8 | Pular | 30 | 28 | 14,4 | 0,51 | 67 s | 25 → 105 s | 16 |
+| 9 | Quebrar | 30 | 31 | 14,9 | 0,48 | 71 s | 35 → 90 s | 12 |
+| 10 | Final | 40 | 38 | 15,0 | 0,40 | 78 s | 60 → 90 s | 2 |
+
+- **Mundo 2 acima do 3:** as fases de setas quase sempre têm uma solução só e são mais longas. A casa
+  dupla, que vem depois, é a mais folgada de todas. O playtest dos mundos 1 a 3 aprovou essa
+  progressão.
+- **Mundos 4 a 7 no mesmo patamar** (54 a 60 s): nenhum é claramente mais difícil que outro.
+- **Degrau nos poderes (8 e 9):** quase o dobro de decisões por movimento. É o salto de dificuldade
+  esperado no fim do jogo.
+- **Cada mundo reaproveita os anteriores** em 1 ou 2 fases. Trocar dois mundos de lugar exige refazer
+  essas fases.
+
 ### Regras de desbloqueio
 - As fases concluídas podem ser rejogadas.
 - Só a **próxima** fase não concluída fica disponível. As demais ficam bloqueadas.
@@ -412,7 +438,7 @@ quarentena.
 - [x] Licença: **MIT**.
 - [x] Visual: **mantido**, com mais contraste: pedra `▒▒` num cinza mais forte, casa dupla rachada `◆`
   e, no tema Claro, chave e porta em âmbar escuro.
-- [ ] Ordem dos mundos 2 a 9 (validar a sugestão atual nos playtests).
+- [ ] Ordem dos mundos 2 a 9 (validar a sugestão atual nos playtests; ver a dificuldade medida na §5).
 - [x] Casa dupla: **precisa** ser atravessada 2 vezes (mantido após o playtest).
 - [x] Playtest das 20 fases do protótipo: progressão aprovada. O tempo-alvo de ~2 s por casa fica
   folgado nas fases fáceis, mas está bom nas difíceis; **mantido**.

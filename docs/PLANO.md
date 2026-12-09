@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-08 (passos futuros para o Debian e para assinar os binários do macOS).
+> Última revisão: 2026-12-08 (visual decidido: mais contraste na pedra e na porta do tema Claro).
 
 ## 1. Conceito
 
@@ -410,7 +410,8 @@ quarentena.
   da fase (1 s por movimento + 2,5 s por decisão).
 - [x] Árabe ou outro idioma no lugar: **alemão**.
 - [x] Licença: **MIT**.
-- [ ] Visual: caracteres e cores do personagem, das casas, das pedras e de cada elemento.
+- [x] Visual: **mantido**, com mais contraste: pedra `▒▒` num cinza mais forte, casa dupla rachada `◆`
+  e, no tema Claro, chave e porta em âmbar escuro.
 - [ ] Ordem dos mundos 2 a 9 (validar a sugestão atual nos playtests).
 - [x] Casa dupla: **precisa** ser atravessada 2 vezes (mantido após o playtest).
 - [x] Playtest das 20 fases do protótipo: progressão aprovada. O tempo-alvo de ~2 s por casa fica

@@ -5,7 +5,7 @@ but plan your path: each cell turns to stone as soon as you leave it.
 
 ```
 ██████████
-██▓▓▓▓· ██
+██▒▒▒▒· ██
 ██· ● · ██
 ██· · · ██
 ██████████

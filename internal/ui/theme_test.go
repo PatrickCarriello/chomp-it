@@ -45,6 +45,29 @@ func TestThemesTellElementsApart(t *testing.T) {
 	}
 }
 
+func TestBasicColoursStandIn(t *testing.T) {
+	t.Cleanup(func() { setTheme(save.ThemeDark, 0) })
+	for _, c := range []struct {
+		theme      string
+		colors     int
+		stone, key tcell.Color
+	}{
+		{save.ThemeDark, 256, tcell.PaletteColor(246), tcell.ColorOlive},
+		{save.ThemeDark, 16, tcell.ColorGray, tcell.ColorOlive},
+		{save.ThemeLight, 256, tcell.PaletteColor(244), tcell.PaletteColor(130)},
+		{save.ThemeLight, 0, tcell.PaletteColor(244), tcell.PaletteColor(130)},
+		{save.ThemeLight, 8, tcell.ColorSilver, tcell.ColorOlive},
+	} {
+		setTheme(c.theme, c.colors)
+		if got := fgOf(styleStone); got != c.stone {
+			t.Errorf("%s/%d: stone = %v, want %v", c.theme, c.colors, got, c.stone)
+		}
+		if got := fgOf(styleKey); got != c.key {
+			t.Errorf("%s/%d: key = %v, want %v", c.theme, c.colors, got, c.key)
+		}
+	}
+}
+
 func TestMonoTheme(t *testing.T) {
 	t.Cleanup(func() { setTheme(save.ThemeDark, 0) })
 	check := func(how string) {

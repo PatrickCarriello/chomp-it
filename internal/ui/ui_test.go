@@ -388,9 +388,9 @@ func TestDrawElementsAndHint(t *testing.T) {
 	f.app = app
 	f.see("Diamond cells must be crossed twice.", "● ◇ → · ", "· ↑ ██· ")
 	f.press(right)
-	f.see("▓▓● → · ")
+	f.see("▒▒● → · ")
 	f.press(right) // into the arrow, leaving the double cracked
-	f.see("▓▓░░● · ")
+	f.see("▒▒◆ ● · ")
 }
 
 func TestDrawTeleports(t *testing.T) {
@@ -405,7 +405,7 @@ func TestDrawTeleports(t *testing.T) {
 	f.app = app
 	f.see("Letter cells are teleports", "● A ██A · ", "· B B · · ")
 	f.press(right)
-	f.see("▓▓▓▓██● · ")
+	f.see("▒▒▒▒██● · ")
 }
 
 func TestDrawIce(t *testing.T) {
@@ -420,7 +420,7 @@ func TestDrawIce(t *testing.T) {
 	f.app = app
 	f.see("On ice you slide", "● ≈ ≈ · ")
 	f.press(right)
-	f.see("▓▓▓▓▓▓● ")
+	f.see("▒▒▒▒▒▒● ")
 }
 
 func TestDrawKeysAndDoors(t *testing.T) {
@@ -435,9 +435,9 @@ func TestDrawKeysAndDoors(t *testing.T) {
 	f.app = app
 	f.see("Pick up a key", "Keys held: 0", "● ¤ ▐▌· ")
 	f.press(right)
-	f.see("Keys held: 1", "▓▓● ▐▌· ")
+	f.see("Keys held: 1", "▒▒● ▐▌· ")
 	f.press(right)
-	f.see("Keys held: 0", "▓▓▓▓● · ")
+	f.see("Keys held: 0", "▒▒▒▒● · ")
 }
 
 func TestDrawButtonsAndGates(t *testing.T) {
@@ -452,7 +452,7 @@ func TestDrawButtonsAndGates(t *testing.T) {
 	f.app = app
 	f.see("A button opens", "● ╎ ⊙ ╪╪")
 	f.press(right, right)
-	f.see("▓▓▓▓● ╎ ")
+	f.see("▒▒▒▒● ╎ ")
 }
 
 func TestJumpWithTheActionKey(t *testing.T) {
@@ -475,7 +475,7 @@ func TestJumpWithTheActionKey(t *testing.T) {
 	f.press(char('f'), left) // jumping left would leave the board: still aiming
 	f.see("Jump: pick a direction")
 	f.press(right)
-	f.see("Jumps: 0", "▓▓▓▓██● · ")
+	f.see("Jumps: 0", "▒▒▒▒██● · ")
 }
 
 func TestBreakAndSwitchPowers(t *testing.T) {
@@ -498,7 +498,7 @@ func TestBreakAndSwitchPowers(t *testing.T) {
 	f.press(char('f')) // past the last power: cancelled
 	f.see("F power")
 	f.press(char('f'), char('f'), left)
-	f.see("Jumps: 1   Breaks: 0", "▓▓● ▓▓· ")
+	f.see("Jumps: 1   Breaks: 0", "▒▒● ▒▒· ")
 	f.press(char('f'))
 	f.see("Jump: pick a direction   Esc cancel")
 	f.press(right)

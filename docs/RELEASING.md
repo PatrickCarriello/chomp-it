@@ -53,6 +53,49 @@ The winget pull request is reviewed by Microsoft's bots and moderators: the
 package shows up in `winget` once it is merged, usually within days. Its first
 submission may get questions in the pull request.
 
+### Testing a winget manifest on Windows
+
+The winget pull request's checklist asks whether the manifest was validated
+and installed locally. The release workflow pushes the manifest to the
+`chomp-it-X.Y.Z` branch of your `winget-pkgs` fork. To test it, open
+PowerShell and set the version:
+
+```powershell
+$version = "1.0.2"
+$dir = "$env:TEMP\chomp-it-manifest-$version"
+New-Item -ItemType Directory -Force $dir | Out-Null
+$base = "https://raw.githubusercontent.com/PatrickCarriello/winget-pkgs/chomp-it-$version/manifests/p/PatrickCarriello/ChompIt/$version"
+foreach ($f in "PatrickCarriello.ChompIt.yaml", "PatrickCarriello.ChompIt.installer.yaml", "PatrickCarriello.ChompIt.locale.en-US.yaml") {
+  Invoke-WebRequest "$base/$f" -OutFile "$dir\$f"
+}
+
+winget validate --manifest $dir   # expect "Manifest validation succeeded."
+```
+
+Installing from a local manifest must be allowed once, from PowerShell run as
+administrator:
+
+```powershell
+winget settings --enable LocalManifestFiles
+```
+
+Then, back in the first PowerShell:
+
+```powershell
+winget install --manifest $dir
+```
+
+Open a new terminal, so that `chomp-it` is on the `PATH`, and check that
+`chomp-it --version` prints the version and the game opens. To clean up:
+
+```powershell
+winget uninstall --manifest $dir   # or: winget uninstall PatrickCarriello.ChompIt
+```
+
+As administrator, `winget settings --disable LocalManifestFiles` turns local
+manifests off again. If both checks pass, tick the two boxes in the pull
+request's description: it is yours, so you can edit it.
+
 The binaries are not signed, so the Homebrew cask removes macOS's quarantine
 flag when installing, and Windows may still show SmartScreen.
 

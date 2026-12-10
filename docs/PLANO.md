@@ -1,7 +1,7 @@
 # Chomp It! — Plano de execução
 
 > Documento vivo. Registra as decisões de design e o plano técnico e de publicação.
-> Última revisão: 2026-12-08 (visual decidido: mais contraste na pedra e na porta do tema Claro).
+> Última revisão: 2026-12-10 (ordem dos mundos mantida; passos da v1.1 descritos).
 
 ## 1. Conceito
 
@@ -107,7 +107,17 @@ poderes na mão, apertar a tecla de ação de novo troca de poder (pular → que
 - Casas coloridas que precisam ser visitadas **em ordem**.
 - Ponte: um cruzamento que pode ser atravessado duas vezes, uma na horizontal e outra na vertical.
 - Casa que "empurra" o personagem para uma direção ao entrar.
-- Itens de poder novos.
+- Itens de poder novos (por exemplo, mudar de direção no gelo ou atravessar uma parede).
+
+**Próximo passo (v1.1, ainda não iniciado):** escolher os elementos da versão; a sugestão é começar
+pela casa de saída, a regra mais simples de explicar e a que mais muda o planejamento. Cada versão pode
+ter menos elementos que o previsto (por exemplo, saída e ponte, +20 fases). Cada elemento é um PR, como
+na v1.0, com:
+1. a regra no motor (`internal/game`), com testes, e o suporte no solver e no `levelcheck`;
+2. o caractere no formato de fase, o símbolo e as cores nos 3 temas, e a regra de 16 cores;
+3. a legenda, a ajuda e o texto de introdução nos 10 idiomas, e a man page;
+4. um mundo de 10 fases com dificuldade crescente, 1 ou 2 delas reaproveitando elementos anteriores,
+   com o tempo-alvo gerado pelo `levelcheck -fix-targets`.
 
 ## 5. Plano de conteúdo
 
@@ -438,7 +448,7 @@ quarentena.
 - [x] Licença: **MIT**.
 - [x] Visual: **mantido**, com mais contraste: pedra `▒▒` num cinza mais forte, casa dupla rachada `◆`
   e, no tema Claro, chave e porta em âmbar escuro.
-- [ ] Ordem dos mundos 2 a 9 (validar a sugestão atual nos playtests; ver a dificuldade medida na §5).
+- [x] Ordem dos mundos 2 a 9: **mantida**, com as fases como estão (ver a dificuldade medida na §5).
 - [x] Casa dupla: **precisa** ser atravessada 2 vezes (mantido após o playtest).
 - [x] Playtest das 20 fases do protótipo: progressão aprovada. O tempo-alvo de ~2 s por casa fica
   folgado nas fases fáceis, mas está bom nas difíceis; **mantido**.
